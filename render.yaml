@@ -1,0 +1,12 @@
+# Render Blueprint for the F1 hub (Spring Boot).
+# Free tier: the service sleeps after ~15 min idle and cold-starts (~1 min) on
+# the next visit. Data is in-memory H2 and re-seeds on every boot, so no DB add-on
+# is needed. Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: f1-hub
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    autoDeploy: true
