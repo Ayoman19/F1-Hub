@@ -26,8 +26,4 @@ public class RaceController {
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public Race addRace(@RequestBody Race race) {
-        return raceRepository.save(race);
-    }
 }

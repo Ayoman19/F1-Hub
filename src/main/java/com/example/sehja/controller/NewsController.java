@@ -26,8 +26,4 @@ public class NewsController {
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public News addNews(@RequestBody News news) {
-        return newsRepository.save(news);
-    }
 }

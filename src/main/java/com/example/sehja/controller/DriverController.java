@@ -26,8 +26,4 @@ public class DriverController {
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public Driver addDriver(@RequestBody Driver driver) {
-        return driverRepository.save(driver);
-    }
 }
