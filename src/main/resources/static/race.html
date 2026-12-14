@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race · F1 Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css?v=12">
+    <link rel="stylesheet" href="/css/race.css">
+</head>
+<body class="race-page">
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="brand">
+                <span class="logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 5 L10 12 L3 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10 5 L17 12 L10 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+                        <path d="M17 5 L24 12 L17 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+                    </svg>
+                </span>
+                <span>F1 HUB</span>
+            </a>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/standings">Standings</a></li>
+                <li><a href="/constructors">Constructors</a></li>
+                <li><a href="/calendar">Calendar</a></li>
+                <li><a href="/garage">Garage</a></li>
+                <li><a href="/race" class="active">Race</a></li>
+                <li><a href="/news">News</a></li>
+                <li><a href="/videos">Videos</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="race">
+        <canvas id="track" class="race-canvas"></canvas>
+
+        <!-- Driving HUD -->
+        <div id="hud" class="hud" hidden>
+            <div class="hud-top-left">
+                <span class="hud-eyebrow" id="hudTrack">Silverstone</span>
+                <span class="hud-lap">Lap <strong id="hudLap">–</strong></span>
+                <span class="hud-pos" id="hudPos" hidden>P1/6</span>
+            </div>
+            <div id="countdown" class="countdown" hidden>3</div>
+            <div id="intro" class="intro" hidden>
+                <img id="introMap" alt="">
+                <div>
+                    <h2 id="introName">Monza</h2>
+                    <p id="introMeta"></p>
+                </div>
+            </div>
+            <div class="hud-top-centre">
+                <div class="hud-time" id="hudTime">0:00.000</div>
+                <div class="hud-delta" id="hudDelta"></div>
+                <div class="hud-sectors">
+                    <span class="sector" id="hudS1">S1 —</span>
+                    <span class="sector" id="hudS2">S2 —</span>
+                    <span class="sector" id="hudS3">S3 —</span>
+                </div>
+            </div>
+            <div class="hud-top-right">
+                <div class="hud-row"><span>Last</span><strong id="hudLast">—</strong></div>
+                <div class="hud-row"><span>Best</span><strong id="hudBest">—</strong></div>
+                <div class="hud-row small"><span>Target</span><strong id="hudTarget">—</strong></div>
+            </div>
+            <div class="hud-bottom-left">
+                <div class="hud-speed"><span id="hudSpeed">0</span><small>km/h</small></div>
+                <div class="hud-damage" id="hudDamage"></div>
+                <div class="hud-status" id="hudStatus"></div>
+            </div>
+            <div id="tower" class="tower" hidden>
+                <div class="tower-head"><span id="towerTitle">Race</span><span id="towerSub"></span></div>
+                <ol id="towerList"></ol>
+            </div>
+            <canvas id="minimap" class="minimap" width="240" height="170"></canvas>
+            <div class="hud-help">
+                <span><kbd>W</kbd><kbd>↑</kbd> throttle</span>
+                <span><kbd>S</kbd><kbd>↓</kbd> brake</span>
+                <span><kbd>A</kbd><kbd>D</kbd> steer</span>
+                <span><kbd>R</kbd> reset</span>
+                <span><kbd>C</kbd> camera</span>
+                <span><kbd>Esc</kbd> menu</span>
+            </div>
+        </div>
+
+        <!-- Start / pause menu -->
+        <div id="menu" class="race-menu">
+            <div class="race-menu-card">
+                <div class="race-menu-head">
+                    <div>
+                        <span class="garage-eyebrow">Time trial</span>
+                        <h1>Pick a circuit</h1>
+                    </div>
+                    <div class="race-car">
+                        <img id="carPreview" alt="" hidden>
+                        <div>
+                            <strong id="carName">Loading car…</strong>
+                            <span id="carSpec" class="race-car-spec"></span>
+                            <a href="/garage" class="race-car-link">Change in the Garage →</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="race-menu-body">
+                    <section>
+                        <h2>Real circuits</h2>
+                        <div id="trackList" class="track-list"></div>
+                    </section>
+                    <section>
+                        <h2>Session</h2>
+                        <div class="seg" id="modeSeg" role="group" aria-label="Session type">
+                            <button type="button" data-mode="timetrial" aria-selected="true">⏱ Time trial</button>
+                            <button type="button" data-mode="race" aria-selected="false">🏎️ Race vs AI</button>
+                        </div>
+                        <div id="raceOptions" class="race-options" hidden>
+                            <label><span>Laps</span><select id="lapsSel"><option>2</option><option selected>3</option><option>5</option><option>8</option></select></label>
+                            <label><span>AI level</span><select id="aiSel"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+                            <div class="driver-head">
+                                <span>Opponents · <strong id="oppCount">5</strong></span>
+                                <span class="driver-quick">
+                                    <button type="button" data-pick="top">Top 5</button>
+                                    <button type="button" data-pick="all">All</button>
+                                    <button type="button" data-pick="none">None</button>
+                                </span>
+                            </div>
+                            <div id="driverPick" class="driver-pick"></div>
+                        </div>
+                        <h2>My tracks</h2>
+                        <div id="myTrackList" class="track-list"></div>
+                        <button type="button" id="drawBtn" class="ghost-btn wide">✏️ Draw a new track</button>
+                    </section>
+                </div>
+                <div class="race-menu-foot">
+                    <span id="menuHint" class="menu-hint"></span>
+                    <button type="button" id="driveBtn" class="primary-btn">🏁 Drive</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Race results -->
+        <div id="results" class="race-menu" hidden>
+            <div class="race-menu-card results-card">
+                <div class="race-menu-head">
+                    <div>
+                        <span class="garage-eyebrow">Race result</span>
+                        <h1 id="resultsTitle">P1 — You win!</h1>
+                    </div>
+                </div>
+                <div class="results-body">
+                    <table class="results-table"><tbody id="resultsTable"></tbody></table>
+                </div>
+                <div class="race-menu-foot">
+                    <button type="button" id="resultsMenuBtn" class="ghost-btn">Menu</button>
+                    <button type="button" id="againBtn" class="primary-btn">Race again</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Track builder -->
+        <div id="builder" class="builder-panel" hidden>
+            <span class="garage-eyebrow">Track builder</span>
+            <p class="builder-hint">Draw a loop on the board with your mouse or finger. Close it near where you started and it becomes a circuit.</p>
+            <label class="field"><span>Name</span><input type="text" id="trackName" maxlength="40" placeholder="My circuit"></label>
+            <label class="tunnel-control">
+                <span class="tunnel-label">Track width <output id="widthOut">15 m</output></span>
+                <input type="range" id="trackWidth" min="10" max="26" step="1" value="15">
+            </label>
+            <label class="tunnel-control">
+                <span class="tunnel-label">Smoothness <output id="smoothOut">4</output></span>
+                <input type="range" id="smoothness" min="0" max="10" step="1" value="4">
+            </label>
+            <div class="builder-stats" id="builderStats">Nothing drawn yet.</div>
+            <div class="livery-actions">
+                <button type="button" id="clearBtn" class="ghost-btn">Clear</button>
+                <button type="button" id="reverseBtn" class="ghost-btn">Reverse</button>
+            </div>
+            <div class="livery-actions">
+                <button type="button" id="cancelBuildBtn" class="ghost-btn">Back</button>
+                <button type="button" id="saveTrackBtn" class="primary-btn" disabled>Save &amp; race</button>
+            </div>
+        </div>
+
+        <p class="race-credits">
+            Circuit centrelines: <a href="https://github.com/TUMFTM/racetrack-database" target="_blank" rel="noopener">TUMFTM racetrack-database</a> (LGPL-3.0), <a href="https://github.com/bacinger/f1-circuits" target="_blank" rel="noopener">f1-circuits</a> (CC BY 4.0) and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)
+        </p>
+    </main>
+
+    <script type="module" src="/js/race.js"></script>
+</body>
+</html>

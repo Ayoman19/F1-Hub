@@ -1,0 +1,135 @@
+[
+ {
+  "id": "austin",
+  "name": "Circuit of the Americas",
+  "country": "USA",
+  "circuitId": "americas",
+  "length": 5504
+ },
+ {
+  "id": "hungaroring",
+  "name": "Hungaroring",
+  "country": "Hungary",
+  "circuitId": "hungaroring",
+  "length": 4375
+ },
+ {
+  "id": "catalunya",
+  "name": "Circuit de Barcelona-Catalunya",
+  "country": "Spain",
+  "circuitId": "catalunya",
+  "length": 4648
+ },
+ {
+  "id": "melbourne",
+  "name": "Albert Park",
+  "country": "Australia",
+  "circuitId": "albert_park",
+  "length": 5296
+ },
+ {
+  "id": "mexico",
+  "name": "Autódromo Hermanos Rodríguez",
+  "country": "Mexico",
+  "circuitId": "rodriguez",
+  "length": 4294
+ },
+ {
+  "id": "montreal",
+  "name": "Circuit Gilles Villeneuve",
+  "country": "Canada",
+  "circuitId": "villeneuve",
+  "length": 4355
+ },
+ {
+  "id": "monza",
+  "name": "Monza",
+  "country": "Italy",
+  "circuitId": "monza",
+  "length": 5789
+ },
+ {
+  "id": "bahrain",
+  "name": "Bahrain International Circuit",
+  "country": "Bahrain",
+  "circuitId": "bahrain",
+  "length": 5403
+ },
+ {
+  "id": "interlagos",
+  "name": "Interlagos",
+  "country": "Brazil",
+  "circuitId": "interlagos",
+  "length": 4303
+ },
+ {
+  "id": "sepang",
+  "name": "Sepang International Circuit",
+  "country": "Malaysia",
+  "circuitId": "sepang",
+  "length": 5535
+ },
+ {
+  "id": "shanghai",
+  "name": "Shanghai International Circuit",
+  "country": "China",
+  "circuitId": "shanghai",
+  "length": 5442
+ },
+ {
+  "id": "silverstone",
+  "name": "Silverstone",
+  "country": "UK",
+  "circuitId": "silverstone",
+  "length": 5885
+ },
+ {
+  "id": "spa",
+  "name": "Spa-Francorchamps",
+  "country": "Belgium",
+  "circuitId": "spa",
+  "length": 6998
+ },
+ {
+  "id": "redbullring",
+  "name": "Red Bull Ring",
+  "country": "Austria",
+  "circuitId": "red_bull_ring",
+  "length": 4314
+ },
+ {
+  "id": "suzuka",
+  "name": "Suzuka",
+  "country": "Japan",
+  "circuitId": "suzuka",
+  "length": 5801
+ },
+ {
+  "id": "yasmarina",
+  "name": "Yas Marina",
+  "country": "UAE",
+  "circuitId": "yas_marina",
+  "length": 5542
+ },
+ {
+  "id": "zandvoort",
+  "name": "Zandvoort",
+  "country": "Netherlands",
+  "circuitId": "zandvoort",
+  "length": 4315
+ },
+ {
+  "id": "lusail",
+  "name": "Lusail International Circuit",
+  "country": "Qatar",
+  "circuitId": "losail",
+  "length": 5429
+ },
+ {
+  "id": "monaco",
+  "name": "Circuit de Monaco",
+  "country": "Monaco",
+  "circuitId": "monaco",
+  "length": 3315
+ }
+]
