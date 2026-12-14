@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Garage · F1 Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css?v=12">
+    <link rel="stylesheet" href="/css/garage.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+            "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+        }
+    }
+    </script>
+</head>
+<body class="garage-page">
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="brand">
+                <span class="logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 5 L10 12 L3 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10 5 L17 12 L10 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+                        <path d="M17 5 L24 12 L17 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+                    </svg>
+                </span>
+                <span>F1 HUB</span>
+            </a>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/standings">Standings</a></li>
+                <li><a href="/constructors">Constructors</a></li>
+                <li><a href="/calendar">Calendar</a></li>
+                <li><a href="/garage" class="active">Garage</a></li>
+                <li><a href="/race">Race</a></li>
+                <li><a href="/news">News</a></li>
+                <li><a href="/videos">Videos</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="garage">
+        <div id="viewport" class="garage-viewport"></div>
+
+        <aside class="garage-panel garage-cars">
+            <span class="garage-eyebrow">2026 Garage</span>
+            <h1 id="carName">Loading…</h1>
+            <p id="carTeam" class="garage-sub"></p>
+            <div id="panelTabs" class="panel-tabs" role="tablist" hidden>
+                <button type="button" class="tab-btn" role="tab" data-tab="cars" aria-selected="false">Cars</button>
+                <button type="button" class="tab-btn" role="tab" data-tab="livery" aria-selected="true">🎨 Livery</button>
+            </div>
+            <div id="carList" class="car-list" role="radiogroup" aria-label="Choose a car"></div>
+            <div id="liveryPanel" class="livery-panel" hidden>
+                <label class="field"><span>Name</span><input type="text" id="liveryName" maxlength="40" placeholder="My livery"></label>
+                <div id="zoneGrid" class="zone-grid"></div>
+                <label class="field"><span>Pattern</span><select id="patternSelect"></select></label>
+                <div class="field-row">
+                    <label class="field"><span>Accent</span><input type="color" id="accentColor" value="#e10600"></label>
+                    <label class="field"><span>Number</span><input type="number" id="raceNumber" min="0" max="99" value="1"></label>
+                    <label class="field"><span>Number colour</span><input type="color" id="numberColor" value="#ffffff"></label>
+                </div>
+                <div class="livery-actions">
+                    <button type="button" id="liveryRandom" class="ghost-btn">🎲 Random</button>
+                    <button type="button" id="liverySave" class="primary-btn">💾 Save</button>
+                </div>
+                <div id="liveryList" class="livery-list"></div>
+            </div>
+            <a id="raceBtn" class="race-btn" href="/race">🏁 Race this car →</a>
+        </aside>
+
+        <div class="garage-modes" role="group" aria-label="View mode">
+            <button type="button" class="mode-btn" data-toggle="airflow" aria-pressed="false">🌬️ Airflow</button>
+            <button type="button" class="mode-btn" data-toggle="pressure" aria-pressed="false">🌡️ Pressure map</button>
+            <button type="button" class="mode-btn" data-toggle="xray" aria-pressed="false" id="xrayBtn">🔍 X-ray</button>
+            <button type="button" class="mode-btn" data-toggle="cut" aria-pressed="false">✂️ Cutaway</button>
+            <button type="button" class="mode-btn" data-toggle="spin" aria-pressed="true">↻ Turntable</button>
+        </div>
+
+        <div id="cutPanel" class="garage-panel garage-cut" hidden>
+            <span class="garage-eyebrow">Cutaway</span>
+            <div class="cut-axis" role="group" aria-label="Cut direction">
+                <button type="button" class="tab-btn" data-axis="side" aria-selected="true">Side</button>
+                <button type="button" class="tab-btn" data-axis="top" aria-selected="false">Top</button>
+            </div>
+            <label class="tunnel-control">
+                <span class="tunnel-label">Depth <output id="cutOut">50%</output></span>
+                <input type="range" id="cutDepth" min="0" max="100" step="1" value="50">
+            </label>
+            <p class="legend-note">Slices the model open to show what's under the bodywork.</p>
+        </div>
+
+        <div id="tunnelPanel" class="garage-panel garage-tunnel" hidden>
+            <span class="garage-eyebrow">Wind tunnel</span>
+            <label class="tunnel-control">
+                <span class="tunnel-label">Wind speed <output id="windOut">250 km/h</output></span>
+                <input type="range" id="windSpeed" min="80" max="340" step="5" value="250">
+            </label>
+            <label class="tunnel-control" data-for="airflow">
+                <span class="tunnel-label">Smoke rake height <output id="rakeOut">0.35 m</output></span>
+                <input type="range" id="rakeHeight" min="5" max="130" step="1" value="35">
+            </label>
+            <label class="tunnel-check" data-for="airflow">
+                <input type="checkbox" id="fullField"> Show full flow field
+            </label>
+            <div class="legend-row" data-for="airflow">
+                <span class="legend-title">Air speed</span>
+                <span class="legend-bar"></span>
+                <span class="legend-ends"><span>Slow</span><span>Fast</span></span>
+            </div>
+            <div class="legend-row" data-legend="pressure">
+                <span class="legend-title">Surface pressure</span>
+                <span class="legend-bar"></span>
+                <span class="legend-ends"><span>Suction</span><span>High</span></span>
+            </div>
+            <p class="legend-note">Illustrative visualisation, not a CFD simulation.</p>
+        </div>
+
+        <div id="loading" class="garage-loading">
+            <div class="loading-ring"></div>
+            <span id="loadingText">Loading car…</span>
+        </div>
+
+        <p class="garage-credits">
+            3D models: <a href="https://sketchfab.com/Tyler_Dave" target="_blank" rel="noopener">Dave Love</a> (team cars) and
+            <a href="https://sketchfab.com/Qvist_Designs" target="_blank" rel="noopener">Qvist_designs</a> (blank car) via Sketchfab,
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+        </p>
+    </main>
+
+    <script type="module" src="/js/garage.js"></script>
+</body>
+</html>
