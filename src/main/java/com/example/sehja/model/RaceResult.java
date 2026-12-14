@@ -23,6 +23,10 @@ public class RaceResult {
     private Integer gridPosition;
     private String status;
 
+    /** Exact points for historical races, which can be fractional (half-points races, shared drives). */
+    @Transient
+    private String pointsText;
+
     public RaceResult() {}
 
     public RaceResult(Integer position, String driverName, String team,
@@ -54,4 +58,6 @@ public class RaceResult {
     public void setGridPosition(Integer gridPosition) { this.gridPosition = gridPosition; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getPointsText() { return pointsText != null ? pointsText : String.valueOf(points); }
+    public void setPointsText(String pointsText) { this.pointsText = pointsText; }
 }

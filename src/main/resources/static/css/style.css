@@ -841,6 +841,16 @@ a.race-card, a.news-card {
     border-left-color: var(--text-muted);
 }
 
+/* Completed races: muted accent, but kept readable so winners stand out */
+.race-grid .race-card.done {
+    border-left-color: var(--text-muted);
+}
+
+.race-winner {
+    color: var(--text);
+    margin-top: 0.35rem;
+}
+
 /* ===== Team detail page ===== */
 .team-hero {
     --team: var(--red);

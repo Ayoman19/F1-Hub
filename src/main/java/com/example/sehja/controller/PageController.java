@@ -10,6 +10,7 @@ import com.example.sehja.repository.RaceRepository;
 import com.example.sehja.repository.TeamRepository;
 import com.example.sehja.repository.VideoRepository;
 import com.example.sehja.service.HistoricalStandingsService;
+import com.example.sehja.service.ScheduleService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,16 +36,18 @@ public class PageController {
     private final VideoRepository videoRepo;
     private final TeamRepository teamRepo;
     private final HistoricalStandingsService historical;
+    private final ScheduleService schedule;
 
     public PageController(NewsRepository newsRepo, DriverRepository driverRepo, RaceRepository raceRepo,
                           VideoRepository videoRepo, TeamRepository teamRepo,
-                          HistoricalStandingsService historical) {
+                          HistoricalStandingsService historical, ScheduleService schedule) {
         this.newsRepo = newsRepo;
         this.driverRepo = driverRepo;
         this.raceRepo = raceRepo;
         this.videoRepo = videoRepo;
         this.teamRepo = teamRepo;
         this.historical = historical;
+        this.schedule = schedule;
     }
 
     private static List<Integer> seasonYears() {
@@ -62,6 +65,12 @@ public class PageController {
 
     @GetMapping("/predict")
     public String predict() { return "forward:/predict.html"; }
+
+    @GetMapping("/garage")
+    public String garage() { return "forward:/garage.html"; }
+
+    @GetMapping("/race")
+    public String race() { return "forward:/race.html"; }
 
 
     private List<com.example.sehja.model.Driver> applyCurrentPhotos(List<com.example.sehja.model.Driver> drivers) {
@@ -101,7 +110,14 @@ public class PageController {
     }
 
     @GetMapping("/calendar")
-    public String calendar() { return "calendar"; }
+    public String calendar(@RequestParam(name = "year", required = false) Integer year, Model model) {
+        int effectiveYear = (year == null) ? schedule.defaultYear() : year;
+        model.addAttribute("races", schedule.forYear(effectiveYear));
+        model.addAttribute("selectedYear", effectiveYear);
+        model.addAttribute("years", schedule.years());
+        model.addAttribute("today", LocalDate.now());
+        return "calendar";
+    }
 
     @GetMapping("/news")
     public String news() { return "news"; }
@@ -148,6 +164,22 @@ public class PageController {
         if (race == null) {
             return "race-detail";
         }
+        populateRace(race, ScheduleService.CURRENT_YEAR, model);
+        return "race-detail";
+    }
+
+    @GetMapping("/race/{year}/{round}")
+    public String seasonRaceDetail(@PathVariable Integer year, @PathVariable Integer round, Model model) {
+        if (year == ScheduleService.CURRENT_YEAR) {
+            var id = schedule.currentSeasonRaceId(round);
+            if (id.isPresent()) return "redirect:/race/" + id.get();
+        }
+        schedule.raceDetail(year, round).ifPresent(race -> populateRace(race, year, model));
+        model.addAttribute("season", year);
+        return "race-detail";
+    }
+
+    private void populateRace(Race race, int season, Model model) {
         DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy");
         boolean isPast = race.getDate() != null && race.getDate().isBefore(LocalDate.now());
         model.addAttribute("race", race);
@@ -158,7 +190,7 @@ public class PageController {
             race.getLaps() != null && race.getCircuitLengthKm() != null
                 ? String.format("%.1f km", race.getLaps() * race.getCircuitLengthKm())
                 : null);
-        return "race-detail";
+        model.addAttribute("season", season);
     }
 
     @GetMapping("/news/{id}")

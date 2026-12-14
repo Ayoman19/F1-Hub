@@ -27,6 +27,8 @@
                 <li><a href="/standings">Standings</a></li>
                 <li><a href="/constructors">Constructors</a></li>
                 <li><a href="/calendar" class="active">Calendar</a></li>
+                <li><a href="/garage">Garage</a></li>
+                <li><a href="/race">Race</a></li>
                 <li><a href="/news">News</a></li>
                 <li><a href="/videos">Videos</a></li>
             </ul>
@@ -34,45 +36,41 @@
     </nav>
 
     <div class="container">
-        <header class="page-heading">
-            <h2>Race Calendar</h2>
-            <p class="subtitle">Every Grand Prix this season</p>
+        <header class="page-heading season-header">
+            <div>
+                <h2>Race Calendar</h2>
+                <p class="subtitle">
+                    <span th:text="${selectedYear}">2027</span> Formula 1 World Championship
+                    <span th:unless="${races.isEmpty()}" th:text="'· ' + ${races.size()} + ' Grands Prix'">· 24 Grands Prix</span>
+                </p>
+            </div>
+            <form class="season-picker" method="get" action="/calendar">
+                <label for="yearSelect">Season</label>
+                <select id="yearSelect" name="year" onchange="this.form.submit()">
+                    <option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == selectedYear}">2027</option>
+                </select>
+            </form>
         </header>
 
-        <div id="raceList" class="race-grid">
-            <p class="empty-state">Loading races…</p>
+        <div class="race-grid" th:unless="${races.isEmpty()}">
+            <a th:each="race : ${races}"
+               class="race-card"
+               th:classappend="${race.winner() != null or race.date().isBefore(today)} ? 'done' : ''"
+               th:href="${race.link()}">
+                <span class="race-round-chip" th:if="${race.round() > 0}" th:text="'R' + ${race.round()}">R1</span>
+                <h3 th:text="${race.name()}">Grand Prix</h3>
+                <p><strong th:text="${race.circuit()}">Circuit</strong> · <span th:text="${race.country()}">Country</span></p>
+                <p th:text="${#temporals.format(race.date(), 'EEE, MMM d, yyyy')}">Sun, Mar 14, 2027</p>
+                <p class="race-winner" th:if="${race.winner() != null}">
+                    🏆 <strong th:text="${race.winner()}">Winner</strong>
+                    <span th:if="${race.winnerTeam() != null}" th:text="'· ' + ${race.winnerTeam()}">· Team</span>
+                </p>
+                <span class="race-card-cta">View details →</span>
+            </a>
         </div>
+        <p class="empty-state" th:if="${races.isEmpty()}">
+            Couldn't load the <span th:text="${selectedYear}">1950</span> calendar right now — try again in a moment.
+        </p>
     </div>
-
-    <script>
-        const todayIso = new Date().toISOString().slice(0, 10);
-
-        fetch('/api/races')
-            .then(res => res.json())
-            .then(data => {
-                const list = document.getElementById('raceList');
-                if (!data.length) {
-                    list.innerHTML = '<p class="empty-state">No races scheduled yet.</p>';
-                    return;
-                }
-                list.innerHTML = data.map(race => {
-                    const isPast = race.date < todayIso;
-                    const dateStr = new Date(race.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-                    return `
-                        <a class="race-card ${isPast ? 'past' : ''}" href="/race/${race.id}">
-                            ${race.round ? `<span class="race-round-chip">R${race.round}</span>` : ''}
-                            <h3>${race.name}</h3>
-                            <p><strong>${race.circuit}</strong> · ${race.country}</p>
-                            <p>${dateStr}</p>
-                            <span class="race-card-cta">View details →</span>
-                        </a>
-                    `;
-                }).join('');
-            })
-            .catch(() => {
-                document.getElementById('raceList').innerHTML =
-                    '<p class="empty-state">Unable to load races.</p>';
-            });
-    </script>
 </body>
 </html>

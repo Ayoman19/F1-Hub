@@ -27,6 +27,8 @@
                 <li><a href="/standings">Standings</a></li>
                 <li><a href="/constructors">Constructors</a></li>
                 <li><a href="/calendar" class="active">Calendar</a></li>
+                <li><a href="/garage">Garage</a></li>
+                <li><a href="/race">Race</a></li>
                 <li><a href="/news">News</a></li>
                 <li><a href="/videos">Videos</a></li>
             </ul>
@@ -34,7 +36,9 @@
     </nav>
 
     <div class="container">
-        <a href="/calendar" class="back-link">← Back to calendar</a>
+        <a th:href="${season != null} ? '/calendar?year=' + ${season} : '/calendar'" class="back-link">
+            ← Back to <span th:text="${season != null} ? ${season} + ' calendar' : 'calendar'">calendar</span>
+        </a>
 
         <div th:if="${race != null}">
             <header class="race-hero">
@@ -51,6 +55,24 @@
                 </p>
                 <p class="race-hero-date" th:text="${dateStr}">Date</p>
             </header>
+
+            <section class="next-race race-countdown" th:unless="${isPast}"
+                     th:attr="data-race-name=${race.name},data-race-date=${race.date}">
+                <div class="nr-info">
+                    <span class="nr-eyebrow">⏱️ Lights Out In</span>
+                    <h3 id="cdTitle" th:text="${race.name}">Grand Prix</h3>
+                    <p id="cdLocal"></p>
+                </div>
+                <div class="nr-countdown" aria-live="polite">
+                    <div class="nr-block"><span class="nr-num" id="cdDays">00</span><span class="nr-lbl">Days</span></div>
+                    <div class="nr-sep">:</div>
+                    <div class="nr-block"><span class="nr-num" id="cdHours">00</span><span class="nr-lbl">Hours</span></div>
+                    <div class="nr-sep">:</div>
+                    <div class="nr-block"><span class="nr-num" id="cdMins">00</span><span class="nr-lbl">Mins</span></div>
+                    <div class="nr-sep">:</div>
+                    <div class="nr-block"><span class="nr-num" id="cdSecs">00</span><span class="nr-lbl">Secs</span></div>
+                </div>
+            </section>
 
             <section class="race-layout" th:if="${race.layoutUrl != null}">
                 <img th:src="${race.layoutUrl}" th:alt="${race.circuit + ' layout'}" loading="lazy">
@@ -107,7 +129,7 @@
                             <td class="grid-cell" th:text="${r.gridPosition != null ? r.gridPosition : '—'}">—</td>
                             <td class="time-cell" th:text="${r.time != null ? r.time : (r.status != null ? r.status : '—')}">Time</td>
                             <td class="points-cell">
-                                <span class="points-pill" th:if="${r.status == 'Finished' or r.status == 'Lapped'}" th:text="${r.points}">0</span>
+                                <span class="points-pill" th:if="${r.status == 'Finished' or r.status == 'Lapped'}" th:text="${r.pointsText}">0</span>
                                 <span class="points-zero" th:unless="${r.status == 'Finished' or r.status == 'Lapped'}">0</span>
                             </td>
                         </tr>
@@ -122,5 +144,20 @@
 
         <p class="empty-state" th:if="${race == null}">Race not found.</p>
     </div>
+
+    <script src="/js/race-times.js"></script>
+    <script>
+        const countdown = document.querySelector('.race-countdown');
+        if (countdown) {
+            const { raceName, raceDate } = countdown.dataset;
+            const target = raceStartMillis(raceName, raceDate);
+            document.getElementById('cdLocal').textContent = 'Lights out ' + new Date(target).toLocaleString(undefined, {
+                weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+            });
+            runCountdown(target, { days: 'cdDays', hours: 'cdHours', mins: 'cdMins', secs: 'cdSecs' }, () => {
+                document.getElementById('cdTitle').textContent = raceName + ' — LIGHTS OUT!';
+            });
+        }
+    </script>
 </body>
 </html>

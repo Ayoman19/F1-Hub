@@ -53,20 +53,20 @@ public class DataInitializer implements CommandLineRunner {
         String logoBase = "https://media.formula1.com/image/upload/c_lfill,w_240/q_auto/v1740000001/common/f1/2026/";
         String carBase = "https://media.formula1.com/image/upload/c_lfill,h_224/q_auto/d_common:f1:2026:fallback:car:2026fallbackcarright.webp/v1740000001/common/f1/2026/";
 
-        Team mercedes = team("Mercedes", "Mercedes-AMG Petronas", 1, 468, 9, "German",
+        Team mercedes = team("Mercedes", "Mercedes-AMG Petronas", 1, 736, 13, "German",
             logoBase + "mercedes/2026mercedeslogowhite.webp",
             carBase + "mercedes/2026mercedescarright.webp");
         mercedes.setFounded(2010);
         mercedes.setBase("Brackley, United Kingdom");
         mercedes.setEngine("Mercedes-AMG");
         mercedes.setPrincipal("Toto Wolff");
-        mercedes.setConstructorTitles(8);
-        mercedes.setDriverTitles(9);
-        mercedes.setTotalWins(125);
-        mercedes.setHistory("Mercedes returned to F1 as a constructor in 2010 after a 55-year absence. The team dominated the hybrid era with eight consecutive constructors' titles (2014–2021) and seven drivers' titles for Lewis Hamilton plus one for Nico Rosberg. With Hamilton's switch to Ferrari for 2025, Mercedes is now anchored by George Russell and rookie sensation Andrea Kimi Antonelli.");
+        mercedes.setConstructorTitles(9);
+        mercedes.setDriverTitles(10);
+        mercedes.setTotalWins(144);
+        mercedes.setHistory("Mercedes returned to F1 as a constructor in 2010 after a 55-year absence. The team dominated the hybrid era with eight consecutive constructors' titles (2014–2021) and seven drivers' titles for Lewis Hamilton plus one for Nico Rosberg. Mastered the new 2026 regulations from the opening round, winning 13 of 23 Grands Prix to claim a ninth constructors' title, with Andrea Kimi Antonelli crowned world champion.");
         teamRepo.save(mercedes);
 
-        Team ferrari = team("Ferrari", "Scuderia Ferrari", 2, 346, 2, "Italian",
+        Team ferrari = team("Ferrari", "Scuderia Ferrari", 2, 545, 2, "Italian",
             logoBase + "ferrari/2026ferrarilogowhite.webp",
             carBase + "ferrari/2026ferraricarright.webp");
         ferrari.setFounded(1929);
@@ -75,11 +75,11 @@ public class DataInitializer implements CommandLineRunner {
         ferrari.setPrincipal("Fred Vasseur");
         ferrari.setConstructorTitles(16);
         ferrari.setDriverTitles(15);
-        ferrari.setTotalWins(248);
+        ferrari.setTotalWins(251);
         ferrari.setHistory("The Scuderia is the oldest and most successful team in F1, having competed in every championship since the series began in 1950. Sixteen constructors' titles and fifteen drivers' titles — most recently Kimi Räikkönen in 2007. Ferrari signed Lewis Hamilton for 2025 to partner Charles Leclerc, chasing an eighth driver crown for the Prancing Horse.");
         teamRepo.save(ferrari);
 
-        Team mclaren = team("McLaren", "McLaren Formula 1 Team", 3, 287, 2, "British",
+        Team mclaren = team("McLaren", "McLaren Formula 1 Team", 4, 484, 3, "British",
             logoBase + "mclaren/2026mclarenlogowhite.webp",
             carBase + "mclaren/2026mclarencarright.webp");
         mclaren.setFounded(1963);
@@ -87,12 +87,12 @@ public class DataInitializer implements CommandLineRunner {
         mclaren.setEngine("Mercedes");
         mclaren.setPrincipal("Andrea Stella");
         mclaren.setConstructorTitles(10);
-        mclaren.setDriverTitles(12);
-        mclaren.setTotalWins(192);
-        mclaren.setHistory("Founded by New Zealander Bruce McLaren, the team became one of F1's defining names through the Senna–Prost era and beyond. After a long mid-2010s slump McLaren rebuilt under Zak Brown and Andrea Stella, winning the Constructors' title in 2024 and again in 2025 with the Norris–Piastri pairing.");
+        mclaren.setDriverTitles(13);
+        mclaren.setTotalWins(202);
+        mclaren.setHistory("Founded by New Zealander Bruce McLaren, the team became one of F1's defining names through the Senna–Prost era and beyond. After a long mid-2010s slump McLaren rebuilt under Zak Brown and Andrea Stella, winning the Constructors' title in 2024 and again in 2025, when Lando Norris also took the drivers' crown.");
         teamRepo.save(mclaren);
 
-        Team redbull = team("Red Bull", "Oracle Red Bull Racing", 4, 204, 0, "Austrian",
+        Team redbull = team("Red Bull", "Oracle Red Bull Racing", 3, 485, 5, "Austrian",
             logoBase + "redbullracing/2026redbullracinglogowhite.webp",
             carBase + "redbullracing/2026redbullracingcarright.webp");
         redbull.setFounded(2005);
@@ -101,11 +101,11 @@ public class DataInitializer implements CommandLineRunner {
         redbull.setPrincipal("Laurent Mekies");
         redbull.setConstructorTitles(6);
         redbull.setDriverTitles(8);
-        redbull.setTotalWins(124);
+        redbull.setTotalWins(135);
         redbull.setHistory("Red Bull took over the ailing Jaguar team for 2005 and quickly grew into a juggernaut. Sebastian Vettel won four straight titles (2010–13), and Max Verstappen added four more (2021–2024). Now building their own engines with Ford for the 2026 regulations, partnered with Verstappen and 2025 standout Isack Hadjar.");
         teamRepo.save(redbull);
 
-        Team alpine = team("Alpine", "BWT Alpine F1 Team", 6, 62, 0, "French",
+        Team alpine = team("Alpine", "BWT Alpine F1 Team", 6, 89, 0, "French",
             logoBase + "alpine/2026alpinelogowhite.webp",
             carBase + "alpine/2026alpinecarright.webp");
         alpine.setFounded(2021);
@@ -118,7 +118,7 @@ public class DataInitializer implements CommandLineRunner {
         alpine.setHistory("The Enstone team has competed under many names — Toleman, Benetton, Renault, Lotus, Renault again, and finally Alpine since 2021. The factory carries two constructor and two driver titles (Schumacher 1994–95 with Benetton, Alonso 2005–06 with Renault). Switched from Renault engines to Mercedes power for 2026.");
         teamRepo.save(alpine);
 
-        Team haas = team("Haas", "MoneyGram Haas F1 Team", 7, 21, 0, "American",
+        Team haas = team("Haas", "MoneyGram Haas F1 Team", 7, 32, 0, "American",
             logoBase + "haasf1team/2026haasf1teamlogowhite.webp",
             carBase + "haasf1team/2026haasf1teamcarright.webp");
         haas.setFounded(2016);
@@ -131,7 +131,7 @@ public class DataInitializer implements CommandLineRunner {
         haas.setHistory("F1's only American-licensed constructor of the modern era, founded by NASCAR team owner Gene Haas. The team takes the maximum possible package of components from Ferrari and runs a lean operation. After Komatsu took over as Team Principal in 2024, Haas has steadily climbed the midfield order.");
         teamRepo.save(haas);
 
-        Team rb = team("Racing Bulls", "Visa Cash App Racing Bulls", 5, 75, 0, "Italian",
+        Team rb = team("Racing Bulls", "Visa Cash App Racing Bulls", 5, 116, 0, "Italian",
             logoBase + "racingbulls/2026racingbullslogowhite.webp",
             carBase + "racingbulls/2026racingbullscarright.webp");
         rb.setFounded(2006);
@@ -144,7 +144,7 @@ public class DataInitializer implements CommandLineRunner {
         rb.setHistory("Red Bull's sister team, established in 2006 after Red Bull purchased Minardi. Known successively as Toro Rosso, AlphaTauri, RB, and now Racing Bulls. Famous for Vettel's stunning Monza win in 2008 and Gasly's 2020 victory at the same circuit. Functions as Red Bull's young-driver proving ground.");
         teamRepo.save(rb);
 
-        Team williams = team("Williams", "Atlassian Williams Racing", 8, 11, 0, "British",
+        Team williams = team("Williams", "Atlassian Williams Racing", 9, 16, 0, "British",
             logoBase + "williams/2026williamslogowhite.webp",
             carBase + "williams/2026williamscarright.webp");
         williams.setFounded(1977);
@@ -157,7 +157,7 @@ public class DataInitializer implements CommandLineRunner {
         williams.setHistory("Founded by Sir Frank Williams and Patrick Head, Williams was a dominant force through the 1980s and 1990s with drivers like Mansell, Prost, Hill and Villeneuve. After more than a decade of decline, the team is being rebuilt under former Mercedes strategist James Vowles, with Carlos Sainz arriving in 2025 to lead the charge.");
         teamRepo.save(williams);
 
-        Team audi = team("Audi", "Audi F1 Team", 8, 16, 0, "German",
+        Team audi = team("Audi", "Audi F1 Team", 8, 29, 0, "German",
             logoBase + "audi/2026audilogowhite.webp",
             carBase + "audi/2026audicarright.webp");
         audi.setFounded(1993);
@@ -183,17 +183,17 @@ public class DataInitializer implements CommandLineRunner {
         cadillac.setHistory("F1's eleventh team, joining for the 2026 regulations. Cadillac is backed by General Motors and TWG Motorsports and operates from Charlotte with technical operations in the UK. Customer Ferrari power for the debut season, with General Motors' own Cadillac-branded engine planned for the end of the decade.");
         teamRepo.save(cadillac);
 
-        Team astonMartin = team("Aston Martin", "Aston Martin Aramco F1 Team", 10, 3, 0, "British",
+        Team astonMartin = team("Aston Martin", "Aston Martin Aramco F1 Team", 10, 7, 0, "British",
             logoBase + "astonmartin/2026astonmartinlogowhite.webp",
             carBase + "astonmartin/2026astonmartincarright.webp");
         astonMartin.setFounded(2021);
         astonMartin.setBase("Silverstone, United Kingdom");
         astonMartin.setEngine("Honda");
-        astonMartin.setPrincipal("Andy Cowell");
+        astonMartin.setPrincipal("Jonathan Wheatley");
         astonMartin.setConstructorTitles(0);
         astonMartin.setDriverTitles(0);
         astonMartin.setTotalWins(1);
-        astonMartin.setHistory("The Silverstone-based team has raced as Jordan, Midland, Spyker, Force India, Racing Point and — since Lawrence Stroll's purchase and 2021 rebrand — Aston Martin. A new factory, Honda works engines for 2026, and the recent hire of Adrian Newey signal a serious long-term push, with Fernando Alonso and Lance Stroll as the drivers.");
+        astonMartin.setHistory("The Silverstone-based team has raced as Jordan, Midland, Spyker, Force India, Racing Point and — since Lawrence Stroll's purchase and 2021 rebrand — Aston Martin. A new factory, Honda works engines and Adrian Newey's arrival promised a big step for 2026, but an overweight car and power-unit problems limited the team to seven points. Jonathan Wheatley takes over as Team Principal for 2027, freeing Newey to focus on the technical side.");
         teamRepo.save(astonMartin);
     }
 
@@ -253,7 +253,9 @@ public class DataInitializer implements CommandLineRunner {
         Map.entry("Valtteri Bottas",       "bottas"),
         Map.entry("Fernando Alonso",       "alonso"),
         Map.entry("Lance Stroll",          "stroll"),
-        Map.entry("Yuki Tsunoda",          "tsunoda")
+        Map.entry("Yuki Tsunoda",          "tsunoda"),
+        Map.entry("Ryo Hirakawa",          "ryo_hirakawa"),
+        Map.entry("Rafael Câmara",         "rafael_camara")
     );
 
     private static final Map<String, String> TEAM_SLUGS = Map.ofEntries(
@@ -296,7 +298,9 @@ public class DataInitializer implements CommandLineRunner {
         Map.entry("Valtteri Bottas",       F1_DRIVER_BASE + "cadillac/valbot01/2026cadillacvalbot01right.webp"),
         Map.entry("Fernando Alonso",       F1_DRIVER_BASE + "astonmartin/feralo01/2026astonmartinferalo01right.webp"),
         Map.entry("Lance Stroll",          F1_DRIVER_BASE + "astonmartin/lanstr01/2026astonmartinlanstr01right.webp"),
-        Map.entry("Yuki Tsunoda",          F1_DRIVER_BASE + "racingbulls/yuktsu01/2026racingbullsyuktsu01right.webp")
+        Map.entry("Yuki Tsunoda",          F1_DRIVER_BASE + "racingbulls/yuktsu01/2026racingbullsyuktsu01right.webp"),
+        Map.entry("Ryo Hirakawa",          F1_DRIVER_BASE + "haasf1team/ryohir01/2026haasf1teamryohir01right.webp"),
+        Map.entry("Rafael Câmara",         F1_DRIVER_BASE + "haasf1team/rafcam01/2026haasf1teamrafcam01right.webp")
     );
 
     private static final Map<Integer, String> CIRCUIT_LAYOUTS = Map.ofEntries(
@@ -315,13 +319,14 @@ public class DataInitializer implements CommandLineRunner {
         Map.entry(13, F1_TRACK_BASE + "monzadetailed.webp"),
         Map.entry(14, F1_TRACK_BASE + "madringdetailed.webp"),
         Map.entry(15, F1_TRACK_BASE + "bakudetailed.webp"),
-        Map.entry(16, F1_TRACK_BASE + "singaporedetailed.webp"),
-        Map.entry(17, F1_TRACK_BASE + "austindetailed.webp"),
-        Map.entry(18, F1_TRACK_BASE + "mexicocitydetailed.webp"),
-        Map.entry(19, F1_TRACK_BASE + "interlagosdetailed.webp"),
-        Map.entry(20, F1_TRACK_BASE + "lasvegasdetailed.webp"),
-        Map.entry(21, F1_TRACK_BASE + "lusaildetailed.webp"),
-        Map.entry(22, F1_TRACK_BASE + "yasmarinadetailed.webp")
+        Map.entry(16, F1_TRACK_BASE + "kualalumpurdetailed.webp"),
+        Map.entry(17, F1_TRACK_BASE + "singaporedetailed.webp"),
+        Map.entry(18, F1_TRACK_BASE + "austindetailed.webp"),
+        Map.entry(19, F1_TRACK_BASE + "mexicocitydetailed.webp"),
+        Map.entry(20, F1_TRACK_BASE + "interlagosdetailed.webp"),
+        Map.entry(21, F1_TRACK_BASE + "lasvegasdetailed.webp"),
+        Map.entry(22, F1_TRACK_BASE + "lusaildetailed.webp"),
+        Map.entry(23, F1_TRACK_BASE + "yasmarinadetailed.webp")
     );
 
     private Race race(String name, String circuit, LocalDate date, String country,
@@ -332,143 +337,155 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedDrivers() {
-        driverRepo.save(d("Andrea Kimi Antonelli", "Mercedes", 267, 1,
+        driverRepo.save(d("Andrea Kimi Antonelli", "Mercedes", 442, 1,
             "Italian", "IT", 12, LocalDate.of(2006, 8, 25), "Bologna, Italy",
-            1, 5, 0, 31,
+            10, 21, 1, 47,
             "Mercedes (2025–)",
-            "The Bologna-born prodigy graduated straight from F2 into Mercedes' senior seat for 2025 as Lewis Hamilton's replacement. A breakthrough sophomore campaign has him leading the 2026 championship in his second F1 season."));
+            "The Bologna-born prodigy graduated straight from F2 into Mercedes' senior seat for 2025 as Lewis Hamilton's replacement. In only his second season he won 10 Grands Prix and clinched the 2026 World Championship in Mexico City, becoming Italy's first drivers' champion since Alberto Ascari in 1953."));
 
-        driverRepo.save(d("George Russell", "Mercedes", 201, 2,
+        driverRepo.save(d("George Russell", "Mercedes", 294, 3,
             "British", "GB", 63, LocalDate.of(1998, 2, 15), "King's Lynn, England",
-            4, 22, 0, 146,
+            8, 33, 0, 175,
             "Williams (2019–2021), Mercedes (2022–)",
             "F2 and GP3 champion before reaching F1 with Williams. Promoted to Mercedes alongside Hamilton in 2022 and now the team's most experienced driver."));
 
-        driverRepo.save(d("Charles Leclerc", "Ferrari", 155, 5,
+        driverRepo.save(d("Charles Leclerc", "Ferrari", 262, 6,
             "Monégasque", "MC", 16, LocalDate.of(1997, 10, 16), "Monte Carlo, Monaco",
-            9, 43, 0, 156,
+            9, 56, 0, 196,
             "Sauber (2018), Ferrari (2019–)",
             "F2 champion in 2017 and Ferrari's golden boy since 2019. A specialist in qualifying, with a long list of pole positions and a string of near-misses for the title."));
 
-        driverRepo.save(d("Lewis Hamilton", "Ferrari", 191, 3,
+        driverRepo.save(d("Lewis Hamilton", "Ferrari", 283, 5,
             "British", "GB", 44, LocalDate.of(1985, 1, 7), "Stevenage, England",
-            105, 203, 7, 366,
+            106, 209, 7, 403,
             "McLaren (2007–2012), Mercedes (2013–2024), Ferrari (2025–)",
             "A seven-time world champion, joint-record holder with Michael Schumacher. Made the headline switch from Mercedes to Ferrari for 2025 in pursuit of an eighth title."));
 
-        driverRepo.save(d("Lando Norris", "McLaren", 171, 4,
-            "British", "GB", 4, LocalDate.of(1999, 11, 13), "Bristol, England",
-            10, 32, 0, 141,
+        driverRepo.save(d("Lando Norris", "McLaren", 284, 4,
+            "British", "GB", 1, LocalDate.of(1999, 11, 13), "Bristol, England",
+            14, 51, 1, 175,
             "McLaren (2019–)",
-            "McLaren academy graduate who has stayed loyal to the team through their rebuild. Took his first F1 win in 2024 and has been a regular championship contender since."));
+            "McLaren academy graduate who has stayed loyal to the team through their rebuild. Took his first F1 win in 2024 and became world champion in 2025, carrying the #1 into 2026 and adding three more victories."));
 
-        driverRepo.save(d("Oscar Piastri", "McLaren", 116, 7,
+        driverRepo.save(d("Oscar Piastri", "McLaren", 200, 7,
             "Australian", "AU", 81, LocalDate.of(2001, 4, 6), "Melbourne, Australia",
-            6, 16, 0, 76,
+            9, 31, 0, 93,
             "McLaren (2023–)",
             "Back-to-back F3 and F2 champion before debuting with McLaren in 2023. Quickly established himself as Norris' equal and a future title contender."));
 
-        driverRepo.save(d("Max Verstappen", "Red Bull", 127, 6,
-            "Dutch", "NL", 1, LocalDate.of(1997, 9, 30), "Hasselt, Belgium",
-            65, 116, 4, 226,
+        driverRepo.save(d("Max Verstappen", "Red Bull", 341, 2,
+            "Dutch", "NL", 3, LocalDate.of(1997, 9, 30), "Hasselt, Belgium",
+            76, 141, 4, 256,
             "Toro Rosso (2015–2016), Red Bull (2016–)",
-            "Four-time consecutive world champion (2021–2024). Promoted to Red Bull mid-2016 and became the youngest race winner in F1 history at 18. Carries the #1 plate by default."));
+            "Four-time consecutive world champion (2021–2024). Promoted to Red Bull mid-2016 and became the youngest race winner in F1 history at 18. Finished 2026 as runner-up with five wins, including the season finale in Abu Dhabi — his last race with long-time engineer Gianpiero Lambiase."));
 
-        driverRepo.save(d("Pierre Gasly", "Alpine", 41, 10,
+        driverRepo.save(d("Pierre Gasly", "Alpine", 54, 10,
             "French", "FR", 10, LocalDate.of(1996, 2, 7), "Rouen, France",
-            1, 4, 0, 171,
+            1, 5, 0, 201,
             "Toro Rosso (2017–2019), Red Bull (2019), AlphaTauri (2019–2022), Alpine (2023–)",
             "GP2 champion who memorably won the 2020 Italian Grand Prix from 10th on the grid for AlphaTauri. Now Alpine's team leader."));
 
-        driverRepo.save(d("Oliver Bearman", "Haas", 18, 13,
+        driverRepo.save(d("Oliver Bearman", "Haas", 24, 13,
             "British", "GB", 87, LocalDate.of(2005, 5, 8), "Chelmsford, England",
-            0, 0, 0, 33,
+            0, 0, 0, 50,
             "Ferrari reserve / Haas stand-in (2024), Haas (2025–)",
             "Made his F1 debut as a Ferrari super-sub in Saudi Arabia 2024 with less than a day's notice and scored points. Promoted to a full-time Haas seat from 2025."));
 
-        driverRepo.save(d("Liam Lawson", "Red Bull", 51, 9,
+        driverRepo.save(d("Liam Lawson", "Racing Bulls", 91, 9,
             "New Zealander", "NZ", 30, LocalDate.of(2002, 2, 11), "Hastings, New Zealand",
-            0, 0, 0, 26,
-            "AlphaTauri stand-in (2023), RB (2024), Red Bull (start 2025), RB (mid-2025–)",
-            "Stepped in at AlphaTauri after Ricciardo's 2023 injury. Briefly elevated to Red Bull at the start of 2025 before returning to the sister team mid-season."));
+            0, 0, 0, 58,
+            "AlphaTauri stand-in (2023), RB (2024), Red Bull (start 2025), RB (mid-2025–), Red Bull stand-in (2026)",
+            "Stepped in at AlphaTauri after Ricciardo's 2023 injury. Briefly elevated to Red Bull at the start of 2025 before returning to the sister team. Deputised for Isack Hadjar at Red Bull for three rounds in 2026 and finished a career-best ninth in the championship."));
 
-        driverRepo.save(d("Franco Colapinto", "Alpine", 21, 12,
+        driverRepo.save(d("Franco Colapinto", "Alpine", 35, 12,
             "Argentine", "AR", 43, LocalDate.of(2003, 5, 27), "Pilar, Argentina",
-            0, 0, 0, 26,
+            0, 0, 0, 50,
             "Williams (2024), Alpine (2025–)",
             "The first Argentine F1 driver in over two decades. Scored points on debut for Williams in 2024 and was poached by Alpine for 2025."));
 
-        driverRepo.save(d("Isack Hadjar", "Red Bull", 71, 8,
+        driverRepo.save(d("Isack Hadjar", "Red Bull", 130, 8,
             "French", "FR", 6, LocalDate.of(2004, 9, 28), "Paris, France",
-            0, 0, 0, 31,
+            0, 4, 0, 44,
             "RB (2025), Red Bull (2026–)",
             "Impressed in his rookie 2025 campaign with RB and was promoted to the senior Red Bull team alongside Verstappen for 2026."));
 
-        driverRepo.save(d("Carlos Sainz", "Williams", 6, 16,
+        driverRepo.save(d("Carlos Sainz", "Williams", 11, 16,
             "Spanish", "ES", 55, LocalDate.of(1994, 9, 1), "Madrid, Spain",
-            4, 27, 0, 216,
+            4, 29, 0, 255,
             "Toro Rosso (2015–2017), Renault (2017–2018), McLaren (2019–2020), Ferrari (2021–2024), Williams (2025–)",
             "Son of two-time WRC champion Carlos Sainz Sr. Brought race wins back to Ferrari in 2022 and 2024 before moving to lead the Williams revival."));
 
-        driverRepo.save(d("Arvid Lindblad", "Racing Bulls", 29, 11,
+        driverRepo.save(d("Arvid Lindblad", "Racing Bulls", 38, 11,
             "British", "GB", 15, LocalDate.of(2007, 8, 8), "London, England",
-            0, 0, 0, 7,
+            0, 0, 0, 23,
             "RB (2026–)",
             "Red Bull junior who climbed through F4, FRECA and F2. Joins RB for his rookie F1 campaign in 2026."));
 
-        driverRepo.save(d("Gabriel Bortoleto", "Audi", 10, 14,
+        driverRepo.save(d("Gabriel Bortoleto", "Audi", 15, 14,
             "Brazilian", "BR", 5, LocalDate.of(2004, 10, 14), "São Paulo, Brazil",
-            0, 0, 0, 31,
+            0, 0, 0, 47,
             "Sauber/Kick Sauber (2025), Audi (2026–)",
             "Reigning F2 champion (2024) and an F3 champion before that. Stepped straight onto F1's grid for 2025 with the team that became Audi in 2026."));
 
-        driverRepo.save(d("Esteban Ocon", "Haas", 3, 18,
+        driverRepo.save(d("Esteban Ocon", "Haas", 7, 17,
             "French", "FR", 31, LocalDate.of(1996, 9, 17), "Évreux, France",
-            1, 4, 0, 166,
+            1, 4, 0, 198,
             "Manor (2016), Force India / Racing Point (2017–2018), Renault / Alpine (2020–2024), Haas (2025–)",
             "Took a stunning maiden win at the chaotic 2021 Hungarian GP for Alpine. Moved to Haas in 2025 to lead an upward-trending midfield team."));
 
-        driverRepo.save(d("Alexander Albon", "Williams", 5, 17,
+        driverRepo.save(d("Alexander Albon", "Williams", 5, 19,
             "Thai", "TH", 23, LocalDate.of(1996, 3, 23), "London, England",
-            0, 2, 0, 106,
+            0, 2, 0, 152,
             "Toro Rosso (2019), Red Bull (2019–2020), Williams (2022–)",
             "Returned to F1 with Williams in 2022 after a year out of the senior series and has consistently delivered above the car's expected level."));
 
-        driverRepo.save(d("Nico Hülkenberg", "Audi", 6, 15,
+        driverRepo.save(d("Nico Hülkenberg", "Audi", 14, 15,
             "German", "DE", 27, LocalDate.of(1987, 8, 19), "Emmerich am Rhein, Germany",
-            0, 1, 0, 236,
+            0, 1, 0, 277,
             "Williams (2010), Force India (2011–2012, 2014–2016), Sauber (2013), Renault (2017–2019), Racing Point (2020), Aston Martin (2022), Haas (2023–2024), Audi (2025–)",
             "Long-time midfield specialist who finally collected his maiden podium at the 2024 British GP. Anchored Sauber through its transition to Audi for 2026."));
 
-        driverRepo.save(d("Valtteri Bottas", "Cadillac", 0, 22,
+        driverRepo.save(d("Valtteri Bottas", "Cadillac", 0, 23,
             "Finnish", "FI", 77, LocalDate.of(1989, 8, 28), "Nastola, Finland",
-            10, 67, 0, 248,
+            10, 67, 0, 270,
             "Williams (2013–2016), Mercedes (2017–2021), Alfa Romeo / Stake Sauber (2022–2024), Cadillac (2026–)",
             "Five-time runner-up to Hamilton at Mercedes. Returns to a race seat in 2026 to spearhead Cadillac's debut alongside Sergio Pérez."));
 
-        driverRepo.save(d("Sergio Pérez", "Cadillac", 0, 23,
+        driverRepo.save(d("Sergio Pérez", "Cadillac", 0, 24,
             "Mexican", "MX", 11, LocalDate.of(1990, 1, 26), "Guadalajara, Mexico",
-            6, 39, 0, 291,
+            6, 39, 0, 306,
             "Sauber (2011–2012), McLaren (2013), Force India / Racing Point / Aston Martin (2014–2020), Red Bull (2021–2024), Cadillac (2026–)",
             "F1's most experienced active Mexican driver. Won six grands prix for Red Bull and returns from a year out alongside Bottas at Cadillac."));
 
-        driverRepo.save(d("Lance Stroll", "Aston Martin", 0, 21,
+        driverRepo.save(d("Lance Stroll", "Aston Martin", 0, 22,
             "Canadian", "CA", 18, LocalDate.of(1998, 10, 29), "Montreal, Canada",
-            0, 3, 0, 186,
+            0, 3, 0, 214,
             "Williams (2017–2018), Racing Point / Aston Martin (2019–)",
             "F3 European champion who debuted with Williams aged 18. Now in his eighth season with the family-owned Aston Martin team."));
 
-        driverRepo.save(d("Fernando Alonso", "Aston Martin", 3, 19,
+        driverRepo.save(d("Fernando Alonso", "Aston Martin", 7, 18,
             "Spanish", "ES", 14, LocalDate.of(1981, 7, 29), "Oviedo, Spain",
-            32, 107, 2, 411,
+            32, 106, 2, 451,
             "Minardi (2001), Renault (2003–2006, 2008–2009), McLaren (2007, 2015–2018), Ferrari (2010–2014), Alpine (2021–2022), Aston Martin (2023–)",
             "Two-time world champion (2005, 2006) and the most experienced driver on the grid. Still chasing a third title with Aston Martin's long-term project."));
 
         driverRepo.save(d("Yuki Tsunoda", "Racing Bulls", 1, 20,
             "Japanese", "JP", 22, LocalDate.of(2000, 5, 11), "Sagamihara, Japan",
-            0, 0, 0, 105,
+            0, 0, 0, 117,
             "AlphaTauri / RB (2021–2024), Red Bull (early 2025), Racing Bulls (2026–)",
-            "Japan's first F1 race winner in a generation isn't here yet, but Tsunoda has become a mid-2020s regular. Called back into a Racing Bulls seat mid-2026 to sub for Lawson after his Red Bull promotion."));
+            "Japan's first F1 race winner in a generation isn't here yet, but Tsunoda has become a mid-2020s regular. Called back into a Racing Bulls seat for three rounds in 2026 while Lawson deputised at Red Bull."));
+
+        driverRepo.save(d("Ryo Hirakawa", "Haas", 1, 21,
+            "Japanese", "JP", 50, LocalDate.of(1994, 3, 7), "Japan",
+            0, 0, 0, 1,
+            "Haas stand-in (2026)",
+            "Le Mans winner and Super GT champion who serves as Haas' reserve driver. Scored a point on his Grand Prix debut in Mexico City in 2026."));
+
+        driverRepo.save(d("Rafael Câmara", "Haas", 0, 25,
+            "Brazilian", "BR", 51, LocalDate.of(2005, 5, 5), "Brazil",
+            0, 0, 0, 4,
+            "Haas (2026)",
+            "Ferrari Driver Academy member and 2024 FRECA champion. Took over the second Haas seat for the final four rounds of 2026, starting with his home race at Interlagos."));
     }
 
     private void seedRaces() {
@@ -488,10 +505,10 @@ public class DataInitializer implements CommandLineRunner {
         r1.addResult(new RaceResult(11, "Esteban Ocon", "Haas", "+1 lap", 0, 13, "Lapped"));
         r1.addResult(new RaceResult(12, "Alexander Albon", "Williams", "+1 lap", 0, 15, "Lapped"));
         r1.addResult(new RaceResult(13, "Liam Lawson", "Racing Bulls", "+1 lap", 0, 8, "Lapped"));
-        r1.addResult(new RaceResult(14, "Franco Colapinto", "Alpine", "+1 lap", 0, 16, "Lapped"));
-        r1.addResult(new RaceResult(15, "Carlos Sainz", "Williams", "+1 lap", 0, 21, "Lapped"));
-        r1.addResult(new RaceResult(16, "Sergio Pérez", "Cadillac", "+1 lap", 0, 18, "Lapped"));
-        r1.addResult(new RaceResult(17, "Lance Stroll", "Aston Martin", "+1 lap", 0, 22, "Lapped"));
+        r1.addResult(new RaceResult(14, "Franco Colapinto", "Alpine", "+2 laps", 0, 16, "Lapped"));
+        r1.addResult(new RaceResult(15, "Carlos Sainz", "Williams", "+2 laps", 0, 21, "Lapped"));
+        r1.addResult(new RaceResult(16, "Sergio Pérez", "Cadillac", "+3 laps", 0, 18, "Lapped"));
+        r1.addResult(new RaceResult(17, "Lance Stroll", "Aston Martin", "+15 laps", 0, 22, "Lapped"));
         r1.addResult(new RaceResult(18, "Fernando Alonso", "Aston Martin", "DNF", 0, 17, "Retired"));
         r1.addResult(new RaceResult(19, "Valtteri Bottas", "Cadillac", "DNF", 0, 19, "Retired"));
         r1.addResult(new RaceResult(20, "Isack Hadjar", "Red Bull", "DNF", 0, 3, "Retired"));
@@ -548,7 +565,7 @@ public class DataInitializer implements CommandLineRunner {
         r3.addResult(new RaceResult(17, "Sergio Pérez", "Cadillac", "+1:32.453", 0, 19, "Finished"));
         r3.addResult(new RaceResult(18, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 21, "Lapped"));
         r3.addResult(new RaceResult(19, "Valtteri Bottas", "Cadillac", "+1 lap", 0, 20, "Lapped"));
-        r3.addResult(new RaceResult(20, "Alexander Albon", "Williams", "+1 lap", 0, 17, "Lapped"));
+        r3.addResult(new RaceResult(20, "Alexander Albon", "Williams", "+2 laps", 0, 17, "Lapped"));
         r3.addResult(new RaceResult(21, "Lance Stroll", "Aston Martin", "DNF", 0, 22, "Retired"));
         r3.addResult(new RaceResult(22, "Oliver Bearman", "Haas", "DNF", 0, 18, "Retired"));
         raceRepo.save(r3);
@@ -573,12 +590,13 @@ public class DataInitializer implements CommandLineRunner {
         r4.addResult(new RaceResult(15, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 17, "Lapped"));
         r4.addResult(new RaceResult(16, "Sergio Pérez", "Cadillac", "+1 lap", 0, 20, "Lapped"));
         r4.addResult(new RaceResult(17, "Lance Stroll", "Aston Martin", "+1 lap", 0, 18, "Lapped"));
-        r4.addResult(new RaceResult(18, "Valtteri Bottas", "Cadillac", "+1 lap", 0, 19, "Lapped"));
+        r4.addResult(new RaceResult(18, "Valtteri Bottas", "Cadillac", "+2 laps", 0, 19, "Lapped"));
         r4.addResult(new RaceResult(19, "Nico Hülkenberg", "Audi", "DNF", 0, 10, "Retired"));
         r4.addResult(new RaceResult(20, "Liam Lawson", "Racing Bulls", "DNF", 0, 11, "Retired"));
         r4.addResult(new RaceResult(21, "Pierre Gasly", "Alpine", "DNF", 0, 9, "Retired"));
         r4.addResult(new RaceResult(22, "Isack Hadjar", "Red Bull", "DNF", 0, 22, "Retired"));
         raceRepo.save(r4);
+
         Race r5 = race("Canadian Grand Prix", "Circuit Gilles Villeneuve",
             LocalDate.of(2026, 5, 24), "Canada", 5, 70, 4.361,
             "Built on Île Notre-Dame, this stop-start layout is famous for the 'Wall of Champions' at the final chicane.");
@@ -586,18 +604,18 @@ public class DataInitializer implements CommandLineRunner {
         r5.addResult(new RaceResult(2, "Lewis Hamilton", "Ferrari", "+10.768", 18, 5, "Finished"));
         r5.addResult(new RaceResult(3, "Max Verstappen", "Red Bull", "+11.276", 15, 6, "Finished"));
         r5.addResult(new RaceResult(4, "Charles Leclerc", "Ferrari", "+44.151", 12, 8, "Finished"));
-        r5.addResult(new RaceResult(5, "Isack Hadjar", "Red Bull", "+45.214", 10, 7, "Finished"));
-        r5.addResult(new RaceResult(6, "Franco Colapinto", "Alpine", "+58.512", 8, 10, "Finished"));
-        r5.addResult(new RaceResult(7, "Liam Lawson", "Racing Bulls", "+1:12.747", 6, 12, "Finished"));
-        r5.addResult(new RaceResult(8, "Pierre Gasly", "Alpine", "+1:13.084", 4, 14, "Finished"));
-        r5.addResult(new RaceResult(9, "Carlos Sainz", "Williams", "+1:36.526", 2, 15, "Finished"));
-        r5.addResult(new RaceResult(10, "Oliver Bearman", "Haas", "+1:37.561", 1, 16, "Finished"));
-        r5.addResult(new RaceResult(11, "Oscar Piastri", "McLaren", "+1 lap", 0, 4, "Lapped"));
-        r5.addResult(new RaceResult(12, "Nico Hülkenberg", "Audi", "+1 lap", 0, 11, "Lapped"));
-        r5.addResult(new RaceResult(13, "Gabriel Bortoleto", "Audi", "+1 lap", 0, 13, "Lapped"));
-        r5.addResult(new RaceResult(14, "Esteban Ocon", "Haas", "+1 lap", 0, 17, "Lapped"));
-        r5.addResult(new RaceResult(15, "Lance Stroll", "Aston Martin", "+1 lap", 0, 22, "Lapped"));
-        r5.addResult(new RaceResult(16, "Valtteri Bottas", "Cadillac", "+1 lap", 0, 21, "Lapped"));
+        r5.addResult(new RaceResult(5, "Isack Hadjar", "Red Bull", "+1 lap", 10, 7, "Lapped"));
+        r5.addResult(new RaceResult(6, "Franco Colapinto", "Alpine", "+1 lap", 8, 10, "Lapped"));
+        r5.addResult(new RaceResult(7, "Liam Lawson", "Racing Bulls", "+1 lap", 6, 12, "Lapped"));
+        r5.addResult(new RaceResult(8, "Pierre Gasly", "Alpine", "+1 lap", 4, 14, "Lapped"));
+        r5.addResult(new RaceResult(9, "Carlos Sainz", "Williams", "+1 lap", 2, 15, "Lapped"));
+        r5.addResult(new RaceResult(10, "Oliver Bearman", "Haas", "+1 lap", 1, 16, "Lapped"));
+        r5.addResult(new RaceResult(11, "Oscar Piastri", "McLaren", "+2 laps", 0, 4, "Lapped"));
+        r5.addResult(new RaceResult(12, "Nico Hülkenberg", "Audi", "+2 laps", 0, 11, "Lapped"));
+        r5.addResult(new RaceResult(13, "Gabriel Bortoleto", "Audi", "+2 laps", 0, 13, "Lapped"));
+        r5.addResult(new RaceResult(14, "Esteban Ocon", "Haas", "+2 laps", 0, 17, "Lapped"));
+        r5.addResult(new RaceResult(15, "Lance Stroll", "Aston Martin", "+4 laps", 0, 22, "Lapped"));
+        r5.addResult(new RaceResult(16, "Valtteri Bottas", "Cadillac", "+4 laps", 0, 21, "Lapped"));
         r5.addResult(new RaceResult(17, "Sergio Pérez", "Cadillac", "DNF", 0, 20, "Retired"));
         r5.addResult(new RaceResult(18, "Lando Norris", "McLaren", "DNF", 0, 3, "Retired"));
         r5.addResult(new RaceResult(19, "George Russell", "Mercedes", "DNF", 0, 1, "Retired"));
@@ -605,16 +623,17 @@ public class DataInitializer implements CommandLineRunner {
         r5.addResult(new RaceResult(21, "Alexander Albon", "Williams", "DNF", 0, 18, "Retired"));
         r5.addResult(new RaceResult(22, "Arvid Lindblad", "Racing Bulls", "DNS", 0, 9, "Did not start"));
         raceRepo.save(r5);
+
         Race r6 = race("Monaco Grand Prix", "Circuit de Monaco",
             LocalDate.of(2026, 6, 7), "Monaco", 6, 78, 3.337,
             "The crown jewel — narrow streets, no run-off, and qualifying that effectively decides the race.");
         r6.addResult(new RaceResult(1, "Andrea Kimi Antonelli", "Mercedes", "2:23:31.243", 25, 1, "Finished"));
         r6.addResult(new RaceResult(2, "Lewis Hamilton", "Ferrari", "+6.271", 18, 3, "Finished"));
-        r6.addResult(new RaceResult(3, "Pierre Gasly", "Alpine", "+20.369", 15, 9, "Finished"));
-        r6.addResult(new RaceResult(4, "Isack Hadjar", "Red Bull", "+23.394", 12, 5, "Finished"));
-        r6.addResult(new RaceResult(5, "Oscar Piastri", "McLaren", "+24.261", 10, 7, "Finished"));
-        r6.addResult(new RaceResult(6, "Liam Lawson", "Racing Bulls", "+26.553", 8, 10, "Finished"));
-        r6.addResult(new RaceResult(7, "Arvid Lindblad", "Racing Bulls", "+29.010", 6, 15, "Finished"));
+        r6.addResult(new RaceResult(3, "Isack Hadjar", "Red Bull", "+23.394", 15, 5, "Finished"));
+        r6.addResult(new RaceResult(4, "Oscar Piastri", "McLaren", "+24.261", 12, 7, "Finished"));
+        r6.addResult(new RaceResult(5, "Liam Lawson", "Racing Bulls", "+26.553", 10, 10, "Finished"));
+        r6.addResult(new RaceResult(6, "Arvid Lindblad", "Racing Bulls", "+29.010", 8, 15, "Finished"));
+        r6.addResult(new RaceResult(7, "Pierre Gasly", "Alpine", "+30.369", 6, 9, "Finished"));
         r6.addResult(new RaceResult(8, "Alexander Albon", "Williams", "+33.413", 4, 11, "Finished"));
         r6.addResult(new RaceResult(9, "Esteban Ocon", "Haas", "+37.140", 2, 17, "Finished"));
         r6.addResult(new RaceResult(10, "Fernando Alonso", "Aston Martin", "+41.899", 1, 21, "Finished"));
@@ -631,7 +650,8 @@ public class DataInitializer implements CommandLineRunner {
         r6.addResult(new RaceResult(21, "Valtteri Bottas", "Cadillac", "DNF", 0, 20, "Retired"));
         r6.addResult(new RaceResult(22, "Max Verstappen", "Red Bull", "DNF", 0, 2, "Retired"));
         raceRepo.save(r6);
-        Race r7 = race("Spanish Grand Prix", "Circuit de Barcelona-Catalunya",
+
+        Race r7 = race("Barcelona Grand Prix", "Circuit de Barcelona-Catalunya",
             LocalDate.of(2026, 6, 14), "Spain", 7, 66, 4.657,
             "The pre-season testing benchmark. Long sweepers in sector one punish any aerodynamic weakness.");
         r7.addResult(new RaceResult(1, "Lewis Hamilton", "Ferrari", "1:32:28.105", 25, 2, "Finished"));
@@ -644,19 +664,20 @@ public class DataInitializer implements CommandLineRunner {
         r7.addResult(new RaceResult(8, "Liam Lawson", "Racing Bulls", "+1 lap", 4, 8, "Lapped"));
         r7.addResult(new RaceResult(9, "Arvid Lindblad", "Racing Bulls", "+1 lap", 2, 11, "Lapped"));
         r7.addResult(new RaceResult(10, "Franco Colapinto", "Alpine", "+1 lap", 1, 13, "Lapped"));
-        r7.addResult(new RaceResult(11, "Gabriel Bortoleto", "Audi", "+1 lap", 0, 12, "Lapped"));
-        r7.addResult(new RaceResult(12, "Carlos Sainz", "Williams", "+1 lap", 0, 16, "Lapped"));
-        r7.addResult(new RaceResult(13, "Esteban Ocon", "Haas", "+1 lap", 0, 17, "Lapped"));
-        r7.addResult(new RaceResult(14, "Sergio Pérez", "Cadillac", "+1 lap", 0, 19, "Lapped"));
+        r7.addResult(new RaceResult(11, "Gabriel Bortoleto", "Audi", "+2 laps", 0, 12, "Lapped"));
+        r7.addResult(new RaceResult(12, "Carlos Sainz", "Williams", "+2 laps", 0, 16, "Lapped"));
+        r7.addResult(new RaceResult(13, "Esteban Ocon", "Haas", "+2 laps", 0, 17, "Lapped"));
+        r7.addResult(new RaceResult(14, "Sergio Pérez", "Cadillac", "+3 laps", 0, 19, "Lapped"));
         r7.addResult(new RaceResult(15, "Charles Leclerc", "Ferrari", "DNF", 0, 10, "Retired"));
         r7.addResult(new RaceResult(16, "Andrea Kimi Antonelli", "Mercedes", "DNF", 0, 3, "Retired"));
         r7.addResult(new RaceResult(17, "Oliver Bearman", "Haas", "DNF", 0, 15, "Retired"));
-        r7.addResult(new RaceResult(18, "Alexander Albon", "Williams", "+1 lap", 0, 18, "Lapped"));
+        r7.addResult(new RaceResult(18, "Alexander Albon", "Williams", "+11 laps", 0, 18, "Lapped"));
         r7.addResult(new RaceResult(19, "Fernando Alonso", "Aston Martin", "DNF", 0, 22, "Retired"));
         r7.addResult(new RaceResult(20, "Nico Hülkenberg", "Audi", "DNF", 0, 9, "Retired"));
         r7.addResult(new RaceResult(21, "Valtteri Bottas", "Cadillac", "DNF", 0, 20, "Retired"));
         r7.addResult(new RaceResult(22, "Lance Stroll", "Aston Martin", "DNF", 0, 21, "Retired"));
         raceRepo.save(r7);
+
         Race r8 = race("Austrian Grand Prix", "Red Bull Ring",
             LocalDate.of(2026, 6, 28), "Austria", 8, 71, 4.318,
             "Short, sharp, and set in the Styrian mountains. Only ten corners but plenty of elevation.");
@@ -675,14 +696,15 @@ public class DataInitializer implements CommandLineRunner {
         r8.addResult(new RaceResult(13, "Pierre Gasly", "Alpine", "+1 lap", 0, 11, "Lapped"));
         r8.addResult(new RaceResult(14, "Oliver Bearman", "Haas", "+1 lap", 0, 13, "Lapped"));
         r8.addResult(new RaceResult(15, "Franco Colapinto", "Alpine", "+1 lap", 0, 16, "Lapped"));
-        r8.addResult(new RaceResult(16, "Esteban Ocon", "Haas", "+1 lap", 0, 15, "Lapped"));
-        r8.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+1 lap", 0, 18, "Lapped"));
-        r8.addResult(new RaceResult(18, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 21, "Lapped"));
+        r8.addResult(new RaceResult(16, "Esteban Ocon", "Haas", "+2 laps", 0, 15, "Lapped"));
+        r8.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+2 laps", 0, 18, "Lapped"));
+        r8.addResult(new RaceResult(18, "Fernando Alonso", "Aston Martin", "+3 laps", 0, 21, "Lapped"));
         r8.addResult(new RaceResult(19, "Lance Stroll", "Aston Martin", "DNF", 0, 22, "Retired"));
         r8.addResult(new RaceResult(20, "Carlos Sainz", "Williams", "DNF", 0, 17, "Retired"));
         r8.addResult(new RaceResult(21, "Sergio Pérez", "Cadillac", "DNF", 0, 19, "Retired"));
         r8.addResult(new RaceResult(22, "Valtteri Bottas", "Cadillac", "DNF", 0, 20, "Retired"));
         raceRepo.save(r8);
+
         Race r9 = race("British Grand Prix", "Silverstone Circuit",
             LocalDate.of(2026, 7, 5), "United Kingdom", 9, 52, 5.891,
             "F1's spiritual home. Maggotts–Becketts–Chapel is one of the most demanding corner sequences on the calendar.");
@@ -709,6 +731,7 @@ public class DataInitializer implements CommandLineRunner {
         r9.addResult(new RaceResult(21, "Alexander Albon", "Williams", "DNF", 0, 16, "Retired"));
         r9.addResult(new RaceResult(22, "Nico Hülkenberg", "Audi", "DNF", 0, 12, "Retired"));
         raceRepo.save(r9);
+
         Race r10 = race("Belgian Grand Prix", "Circuit de Spa-Francorchamps",
             LocalDate.of(2026, 7, 19), "Belgium", 10, 44, 7.004,
             "The longest lap of the year, snaking through the Ardennes forest. Eau Rouge into Raidillon is iconic.");
@@ -730,11 +753,12 @@ public class DataInitializer implements CommandLineRunner {
         r10.addResult(new RaceResult(16, "Carlos Sainz", "Williams", "+1:45.856", 0, 19, "Finished"));
         r10.addResult(new RaceResult(17, "Esteban Ocon", "Haas", "+1:50.925", 0, 16, "Finished"));
         r10.addResult(new RaceResult(18, "Valtteri Bottas", "Cadillac", "+1 lap", 0, 17, "Lapped"));
-        r10.addResult(new RaceResult(19, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 22, "Lapped"));
+        r10.addResult(new RaceResult(19, "Fernando Alonso", "Aston Martin", "+2 laps", 0, 22, "Lapped"));
         r10.addResult(new RaceResult(20, "Lance Stroll", "Aston Martin", "DNF", 0, 20, "Retired"));
         r10.addResult(new RaceResult(21, "Sergio Pérez", "Cadillac", "DNF", 0, 18, "Retired"));
         r10.addResult(new RaceResult(22, "George Russell", "Mercedes", "DNF", 0, 3, "Retired"));
         raceRepo.save(r10);
+
         Race r11 = race("Hungarian Grand Prix", "Hungaroring",
             LocalDate.of(2026, 7, 26), "Hungary", 11, 70, 4.381,
             "A twisty, low-speed circuit often called 'Monaco without the walls'. Track position is everything.");
@@ -752,15 +776,16 @@ public class DataInitializer implements CommandLineRunner {
         r11.addResult(new RaceResult(12, "Pierre Gasly", "Alpine", "+1 lap", 0, 12, "Lapped"));
         r11.addResult(new RaceResult(13, "Lance Stroll", "Aston Martin", "+1 lap", 0, 20, "Lapped"));
         r11.addResult(new RaceResult(14, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 16, "Lapped"));
-        r11.addResult(new RaceResult(15, "Franco Colapinto", "Alpine", "+1 lap", 0, 13, "Lapped"));
-        r11.addResult(new RaceResult(16, "Esteban Ocon", "Haas", "+1 lap", 0, 15, "Lapped"));
-        r11.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+1 lap", 0, 19, "Lapped"));
-        r11.addResult(new RaceResult(18, "Carlos Sainz", "Williams", "+1 lap", 0, 18, "Lapped"));
-        r11.addResult(new RaceResult(19, "Oliver Bearman", "Haas", "+1 lap", 0, 17, "Lapped"));
+        r11.addResult(new RaceResult(15, "Franco Colapinto", "Alpine", "+2 laps", 0, 13, "Lapped"));
+        r11.addResult(new RaceResult(16, "Esteban Ocon", "Haas", "+2 laps", 0, 15, "Lapped"));
+        r11.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+2 laps", 0, 19, "Lapped"));
+        r11.addResult(new RaceResult(18, "Carlos Sainz", "Williams", "+2 laps", 0, 18, "Lapped"));
+        r11.addResult(new RaceResult(19, "Oliver Bearman", "Haas", "+2 laps", 0, 17, "Lapped"));
         r11.addResult(new RaceResult(20, "Oscar Piastri", "McLaren", "DNF", 0, 3, "Retired"));
         r11.addResult(new RaceResult(21, "Sergio Pérez", "Cadillac", "DNF", 0, 22, "Retired"));
         r11.addResult(new RaceResult(22, "Valtteri Bottas", "Cadillac", "DNF", 0, 21, "Retired"));
         raceRepo.save(r11);
+
         Race r12 = race("Dutch Grand Prix", "Circuit Park Zandvoort",
             LocalDate.of(2026, 8, 23), "Netherlands", 12, 72, 4.259,
             "A flowing seaside circuit with two banked corners — one of them, Turn 3, is taken almost flat.");
@@ -777,9 +802,9 @@ public class DataInitializer implements CommandLineRunner {
         r12.addResult(new RaceResult(11, "Yuki Tsunoda", "Racing Bulls", "+1 lap", 0, 12, "Lapped"));
         r12.addResult(new RaceResult(12, "Arvid Lindblad", "Racing Bulls", "+1 lap", 0, 10, "Lapped"));
         r12.addResult(new RaceResult(13, "Gabriel Bortoleto", "Audi", "+1 lap", 0, 9, "Lapped"));
-        r12.addResult(new RaceResult(14, "Franco Colapinto", "Alpine", "+1 lap", 0, 14, "Lapped"));
-        r12.addResult(new RaceResult(15, "Sergio Pérez", "Cadillac", "+1 lap", 0, 22, "Lapped"));
-        r12.addResult(new RaceResult(16, "Carlos Sainz", "Williams", "+1 lap", 0, 17, "Lapped"));
+        r12.addResult(new RaceResult(14, "Franco Colapinto", "Alpine", "+2 laps", 0, 14, "Lapped"));
+        r12.addResult(new RaceResult(15, "Sergio Pérez", "Cadillac", "+2 laps", 0, 22, "Lapped"));
+        r12.addResult(new RaceResult(16, "Carlos Sainz", "Williams", "+2 laps", 0, 17, "Lapped"));
         r12.addResult(new RaceResult(17, "Alexander Albon", "Williams", "DNF", 0, 16, "Retired"));
         r12.addResult(new RaceResult(18, "Valtteri Bottas", "Cadillac", "DNF", 0, 21, "Retired"));
         r12.addResult(new RaceResult(19, "Esteban Ocon", "Haas", "DNF", 0, 15, "Retired"));
@@ -787,6 +812,7 @@ public class DataInitializer implements CommandLineRunner {
         r12.addResult(new RaceResult(21, "Oliver Bearman", "Haas", "DNF", 0, 20, "Retired"));
         r12.addResult(new RaceResult(22, "Max Verstappen", "Red Bull", "DNF", 0, 7, "Retired"));
         raceRepo.save(r12);
+
         Race r13 = race("Italian Grand Prix", "Autodromo Nazionale di Monza",
             LocalDate.of(2026, 9, 6), "Italy", 13, 53, 5.793,
             "The 'Temple of Speed'. Lowest downforce setup of the year and the highest average lap speed.");
@@ -808,97 +834,381 @@ public class DataInitializer implements CommandLineRunner {
         r13.addResult(new RaceResult(16, "Esteban Ocon", "Haas", "+1 lap", 0, 14, "Lapped"));
         r13.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+1 lap", 0, 20, "Lapped"));
         r13.addResult(new RaceResult(18, "Sergio Pérez", "Cadillac", "+1 lap", 0, 17, "Lapped"));
-        r13.addResult(new RaceResult(19, "Valtteri Bottas", "Cadillac", "+1 lap", 0, 16, "Lapped"));
+        r13.addResult(new RaceResult(19, "Valtteri Bottas", "Cadillac", "+2 laps", 0, 16, "Lapped"));
         r13.addResult(new RaceResult(20, "Lance Stroll", "Aston Martin", "DNF", 0, 18, "Retired"));
         r13.addResult(new RaceResult(21, "Fernando Alonso", "Aston Martin", "DNF", 0, 21, "Retired"));
         r13.addResult(new RaceResult(22, "Charles Leclerc", "Ferrari", "DNF", 0, 3, "Retired"));
         raceRepo.save(r13);
-        raceRepo.save(race("Madrid Grand Prix", "Madring",
+
+        Race r14 = race("Spanish Grand Prix", "Madring",
             LocalDate.of(2026, 9, 13), "Spain", 14, 57, 5.474,
-            "Brand-new for 2026, the Madring is a hybrid street/permanent circuit with a banked final corner near IFEMA."));
-        raceRepo.save(race("Azerbaijan Grand Prix", "Baku City Circuit",
+            "Brand-new for 2026, the Madring is a hybrid street/permanent circuit with a banked final corner near IFEMA.");
+        r14.addResult(new RaceResult(1, "Andrea Kimi Antonelli", "Mercedes", "1:34:23.754", 25, 2, "Finished"));
+        r14.addResult(new RaceResult(2, "Max Verstappen", "Red Bull", "+4.351", 18, 3, "Finished"));
+        r14.addResult(new RaceResult(3, "Lando Norris", "McLaren", "+5.089", 15, 1, "Finished"));
+        r14.addResult(new RaceResult(4, "Charles Leclerc", "Ferrari", "+29.116", 12, 5, "Finished"));
+        r14.addResult(new RaceResult(5, "George Russell", "Mercedes", "+29.829", 10, 6, "Finished"));
+        r14.addResult(new RaceResult(6, "Liam Lawson", "Red Bull", "+1:26.746", 8, 8, "Finished"));
+        r14.addResult(new RaceResult(7, "Franco Colapinto", "Alpine", "+1:34.281", 6, 9, "Finished"));
+        r14.addResult(new RaceResult(8, "Oscar Piastri", "McLaren", "+1:35.839", 4, 7, "Finished"));
+        r14.addResult(new RaceResult(9, "Arvid Lindblad", "Racing Bulls", "+1 lap", 2, 10, "Lapped"));
+        r14.addResult(new RaceResult(10, "Nico Hülkenberg", "Audi", "+1 lap", 1, 11, "Lapped"));
+        r14.addResult(new RaceResult(11, "Esteban Ocon", "Haas", "+1 lap", 0, 13, "Lapped"));
+        r14.addResult(new RaceResult(12, "Pierre Gasly", "Alpine", "+1 lap", 0, 14, "Lapped"));
+        r14.addResult(new RaceResult(13, "Gabriel Bortoleto", "Audi", "+1 lap", 0, 12, "Lapped"));
+        r14.addResult(new RaceResult(14, "Yuki Tsunoda", "Racing Bulls", "+1 lap", 0, 15, "Lapped"));
+        r14.addResult(new RaceResult(15, "Alexander Albon", "Williams", "+1 lap", 0, 16, "Lapped"));
+        r14.addResult(new RaceResult(16, "Oliver Bearman", "Haas", "+1 lap", 0, 22, "Lapped"));
+        r14.addResult(new RaceResult(17, "Fernando Alonso", "Aston Martin", "+2 laps", 0, 17, "Lapped"));
+        r14.addResult(new RaceResult(18, "Valtteri Bottas", "Cadillac", "+3 laps", 0, 19, "Lapped"));
+        r14.addResult(new RaceResult(19, "Carlos Sainz", "Williams", "DNF", 0, 20, "Retired"));
+        r14.addResult(new RaceResult(20, "Sergio Pérez", "Cadillac", "DNF", 0, 18, "Retired"));
+        r14.addResult(new RaceResult(21, "Lance Stroll", "Aston Martin", "DNF", 0, 21, "Retired"));
+        r14.addResult(new RaceResult(22, "Lewis Hamilton", "Ferrari", "DNF", 0, 4, "Retired"));
+        raceRepo.save(r14);
+
+        Race r15 = race("Azerbaijan Grand Prix", "Baku City Circuit",
             LocalDate.of(2026, 9, 26), "Azerbaijan", 15, 51, 6.003,
-            "Mixes a tight, castle-walled old-town section with a 2.2 km flat-out straight along the Caspian Sea."));
-        raceRepo.save(race("Singapore Grand Prix", "Marina Bay Street Circuit",
-            LocalDate.of(2026, 10, 11), "Singapore", 16, 62, 4.940,
-            "A demanding night race under floodlights in tropical humidity. Bumpy, slow, and physically brutal."));
-        raceRepo.save(race("United States Grand Prix", "Circuit of the Americas",
-            LocalDate.of(2026, 10, 25), "USA", 17, 56, 5.513,
-            "An 'all-time greatest hits' design — Turn 1 is a steep climb, with sections inspired by Silverstone and Hockenheim."));
-        raceRepo.save(race("Mexico City Grand Prix", "Autódromo Hermanos Rodríguez",
-            LocalDate.of(2026, 11, 1), "Mexico", 18, 71, 4.304,
-            "Run at 2,250 m altitude — thinner air means less downforce and a unique tuning challenge."));
-        raceRepo.save(race("São Paulo Grand Prix", "Autódromo José Carlos Pace",
-            LocalDate.of(2026, 11, 8), "Brazil", 19, 71, 4.309,
-            "Anti-clockwise, bumpy, and notoriously weather-volatile. Always delivers drama."));
-        raceRepo.save(race("Las Vegas Grand Prix", "Las Vegas Strip Street Circuit",
-            LocalDate.of(2026, 11, 22), "USA", 20, 50, 6.201,
-            "Night race down the Vegas Strip. Long straights make it one of the highest top-speed tracks on the calendar."));
-        raceRepo.save(race("Qatar Grand Prix", "Losail International Circuit",
-            LocalDate.of(2026, 11, 29), "Qatar", 21, 57, 5.419,
-            "Fast, flowing medium- and high-speed corners under floodlights. High tyre stress on the long sweepers."));
-        raceRepo.save(race("Abu Dhabi Grand Prix", "Yas Marina Circuit",
-            LocalDate.of(2026, 12, 6), "UAE", 22, 58, 5.281,
-            "The season finale at Yas Island. Day-to-dusk twilight race ending under the marina's lights."));
+            "Mixes a tight, castle-walled old-town section with a 2.2 km flat-out straight along the Caspian Sea.");
+        r15.addResult(new RaceResult(1, "George Russell", "Mercedes", "1:38:02.143", 25, 1, "Finished"));
+        r15.addResult(new RaceResult(2, "Max Verstappen", "Red Bull", "+0.196", 18, 8, "Finished"));
+        r15.addResult(new RaceResult(3, "Isack Hadjar", "Red Bull", "+10.704", 15, 4, "Finished"));
+        r15.addResult(new RaceResult(4, "Charles Leclerc", "Ferrari", "+14.136", 12, 2, "Finished"));
+        r15.addResult(new RaceResult(5, "Andrea Kimi Antonelli", "Mercedes", "+14.512", 10, 16, "Finished"));
+        r15.addResult(new RaceResult(6, "Lewis Hamilton", "Ferrari", "+22.382", 8, 6, "Finished"));
+        r15.addResult(new RaceResult(7, "Arvid Lindblad", "Racing Bulls", "+31.159", 6, 15, "Finished"));
+        r15.addResult(new RaceResult(8, "Esteban Ocon", "Haas", "+31.189", 4, 13, "Finished"));
+        r15.addResult(new RaceResult(9, "Oliver Bearman", "Haas", "+31.929", 2, 10, "Finished"));
+        r15.addResult(new RaceResult(10, "Carlos Sainz", "Williams", "+32.416", 1, 14, "Finished"));
+        r15.addResult(new RaceResult(11, "Nico Hülkenberg", "Audi", "+33.231", 0, 18, "Finished"));
+        r15.addResult(new RaceResult(12, "Liam Lawson", "Racing Bulls", "+34.013", 0, 11, "Finished"));
+        r15.addResult(new RaceResult(13, "Oscar Piastri", "McLaren", "+36.401", 0, 3, "Finished"));
+        r15.addResult(new RaceResult(14, "Sergio Pérez", "Cadillac", "+41.400", 0, 20, "Finished"));
+        r15.addResult(new RaceResult(15, "Gabriel Bortoleto", "Audi", "+44.230", 0, 17, "Finished"));
+        r15.addResult(new RaceResult(16, "Valtteri Bottas", "Cadillac", "DNF", 0, 19, "Retired"));
+        r15.addResult(new RaceResult(17, "Franco Colapinto", "Alpine", "DNF", 0, 9, "Retired"));
+        r15.addResult(new RaceResult(18, "Pierre Gasly", "Alpine", "DNF", 0, 7, "Retired"));
+        r15.addResult(new RaceResult(19, "Lando Norris", "McLaren", "DNF", 0, 5, "Retired"));
+        r15.addResult(new RaceResult(20, "Alexander Albon", "Williams", "DNF", 0, 12, "Retired"));
+        r15.addResult(new RaceResult(21, "Fernando Alonso", "Aston Martin", "DNF", 0, 21, "Retired"));
+        r15.addResult(new RaceResult(22, "Lance Stroll", "Aston Martin", "DNF", 0, 22, "Retired"));
+        raceRepo.save(r15);
+
+        Race r16 = race("Bahrain Grand Prix in Malaysia", "Sepang International Circuit",
+            LocalDate.of(2026, 10, 4), "Malaysia", 16, 56, 5.543,
+            "F1 returned to Sepang for the first time since 2017 when the Bahrain round was relocated. Two long straights joined by a wide hairpin, in punishing heat and humidity with the ever-present threat of a tropical downpour.");
+        r16.addResult(new RaceResult(1, "Max Verstappen", "Red Bull", "1:47:14.808", 25, 1, "Finished"));
+        r16.addResult(new RaceResult(2, "Andrea Kimi Antonelli", "Mercedes", "+2.307", 18, 3, "Finished"));
+        r16.addResult(new RaceResult(3, "Lewis Hamilton", "Ferrari", "+4.919", 15, 2, "Finished"));
+        r16.addResult(new RaceResult(4, "Charles Leclerc", "Ferrari", "+7.258", 12, 4, "Finished"));
+        r16.addResult(new RaceResult(5, "Isack Hadjar", "Red Bull", "+8.571", 10, 8, "Finished"));
+        r16.addResult(new RaceResult(6, "Oscar Piastri", "McLaren", "+9.454", 8, 6, "Finished"));
+        r16.addResult(new RaceResult(7, "Liam Lawson", "Racing Bulls", "+12.753", 6, 11, "Finished"));
+        r16.addResult(new RaceResult(8, "Fernando Alonso", "Aston Martin", "+13.372", 4, 12, "Finished"));
+        r16.addResult(new RaceResult(9, "Lando Norris", "McLaren", "+13.993", 2, 5, "Finished"));
+        r16.addResult(new RaceResult(10, "Arvid Lindblad", "Racing Bulls", "+15.928", 1, 22, "Finished"));
+        r16.addResult(new RaceResult(11, "Nico Hülkenberg", "Audi", "+17.404", 0, 15, "Finished"));
+        r16.addResult(new RaceResult(12, "Lance Stroll", "Aston Martin", "+18.052", 0, 14, "Finished"));
+        r16.addResult(new RaceResult(13, "Franco Colapinto", "Alpine", "+18.997", 0, 21, "Finished"));
+        r16.addResult(new RaceResult(14, "Oliver Bearman", "Haas", "+22.305", 0, 16, "Finished"));
+        r16.addResult(new RaceResult(15, "Esteban Ocon", "Haas", "+22.532", 0, 17, "Finished"));
+        r16.addResult(new RaceResult(16, "Pierre Gasly", "Alpine", "+23.315", 0, 9, "Finished"));
+        r16.addResult(new RaceResult(17, "Carlos Sainz", "Williams", "+25.431", 0, 13, "Finished"));
+        r16.addResult(new RaceResult(18, "Gabriel Bortoleto", "Audi", "+28.233", 0, 10, "Finished"));
+        r16.addResult(new RaceResult(19, "Sergio Pérez", "Cadillac", "+29.310", 0, 20, "Finished"));
+        r16.addResult(new RaceResult(20, "George Russell", "Mercedes", "DNF", 0, 7, "Retired"));
+        r16.addResult(new RaceResult(21, "Alexander Albon", "Williams", "DNF", 0, 18, "Retired"));
+        r16.addResult(new RaceResult(22, "Valtteri Bottas", "Cadillac", "DNF", 0, 19, "Retired"));
+        raceRepo.save(r16);
+
+        Race r17 = race("Singapore Grand Prix", "Marina Bay Street Circuit",
+            LocalDate.of(2026, 10, 11), "Singapore", 17, 62, 4.940,
+            "A demanding night race under floodlights in tropical humidity. Bumpy, slow, and physically brutal.");
+        r17.addResult(new RaceResult(1, "Max Verstappen", "Red Bull", "1:42:00.785", 25, 1, "Finished"));
+        r17.addResult(new RaceResult(2, "Charles Leclerc", "Ferrari", "+7.335", 18, 2, "Finished"));
+        r17.addResult(new RaceResult(3, "Andrea Kimi Antonelli", "Mercedes", "+24.573", 15, 4, "Finished"));
+        r17.addResult(new RaceResult(4, "Lando Norris", "McLaren", "+40.506", 12, 5, "Finished"));
+        r17.addResult(new RaceResult(5, "Oscar Piastri", "McLaren", "+49.644", 10, 6, "Finished"));
+        r17.addResult(new RaceResult(6, "Lewis Hamilton", "Ferrari", "+53.188", 8, 3, "Finished"));
+        r17.addResult(new RaceResult(7, "Liam Lawson", "Racing Bulls", "+1:21.666", 6, 8, "Finished"));
+        r17.addResult(new RaceResult(8, "Nico Hülkenberg", "Audi", "+1:23.386", 4, 10, "Finished"));
+        r17.addResult(new RaceResult(9, "George Russell", "Mercedes", "+1:24.677", 2, 19, "Finished"));
+        r17.addResult(new RaceResult(10, "Isack Hadjar", "Red Bull", "+1:30.862", 1, 22, "Finished"));
+        r17.addResult(new RaceResult(11, "Pierre Gasly", "Alpine", "+1 lap", 0, 7, "Lapped"));
+        r17.addResult(new RaceResult(12, "Oliver Bearman", "Haas", "+1 lap", 0, 11, "Lapped"));
+        r17.addResult(new RaceResult(13, "Esteban Ocon", "Haas", "+1 lap", 0, 12, "Lapped"));
+        r17.addResult(new RaceResult(14, "Carlos Sainz", "Williams", "+1 lap", 0, 13, "Lapped"));
+        r17.addResult(new RaceResult(15, "Arvid Lindblad", "Racing Bulls", "+1 lap", 0, 9, "Lapped"));
+        r17.addResult(new RaceResult(16, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 20, "Lapped"));
+        r17.addResult(new RaceResult(17, "Sergio Pérez", "Cadillac", "+2 laps", 0, 17, "Lapped"));
+        r17.addResult(new RaceResult(18, "Alexander Albon", "Williams", "DNF", 0, 16, "Retired"));
+        r17.addResult(new RaceResult(19, "Valtteri Bottas", "Cadillac", "+3 laps", 0, 18, "Lapped"));
+        r17.addResult(new RaceResult(20, "Lance Stroll", "Aston Martin", "DNF", 0, 21, "Retired"));
+        r17.addResult(new RaceResult(21, "Franco Colapinto", "Alpine", "DNF", 0, 15, "Retired"));
+        r17.addResult(new RaceResult(22, "Gabriel Bortoleto", "Audi", "DNF", 0, 14, "Retired"));
+        raceRepo.save(r17);
+
+        Race r18 = race("United States Grand Prix", "Circuit of the Americas",
+            LocalDate.of(2026, 10, 25), "USA", 18, 56, 5.513,
+            "An 'all-time greatest hits' design — Turn 1 is a steep climb, with sections inspired by Silverstone and Hockenheim.");
+        r18.addResult(new RaceResult(1, "Andrea Kimi Antonelli", "Mercedes", "1:35:16.650", 25, 1, "Finished"));
+        r18.addResult(new RaceResult(2, "Charles Leclerc", "Ferrari", "+13.078", 18, 4, "Finished"));
+        r18.addResult(new RaceResult(3, "Max Verstappen", "Red Bull", "+17.485", 15, 2, "Finished"));
+        r18.addResult(new RaceResult(4, "Lewis Hamilton", "Ferrari", "+18.515", 12, 5, "Finished"));
+        r18.addResult(new RaceResult(5, "Lando Norris", "McLaren", "+30.521", 10, 8, "Finished"));
+        r18.addResult(new RaceResult(6, "Isack Hadjar", "Red Bull", "+34.373", 8, 3, "Finished"));
+        r18.addResult(new RaceResult(7, "Oscar Piastri", "McLaren", "+52.674", 6, 7, "Finished"));
+        r18.addResult(new RaceResult(8, "George Russell", "Mercedes", "+54.303", 4, 6, "Finished"));
+        r18.addResult(new RaceResult(9, "Liam Lawson", "Racing Bulls", "+1:19.183", 2, 9, "Finished"));
+        r18.addResult(new RaceResult(10, "Pierre Gasly", "Alpine", "+1:27.516", 1, 10, "Finished"));
+        r18.addResult(new RaceResult(11, "Nico Hülkenberg", "Audi", "+1:34.945", 0, 11, "Finished"));
+        r18.addResult(new RaceResult(12, "Arvid Lindblad", "Racing Bulls", "+1 lap", 0, 14, "Lapped"));
+        r18.addResult(new RaceResult(13, "Gabriel Bortoleto", "Audi", "+1 lap", 0, 21, "Lapped"));
+        r18.addResult(new RaceResult(14, "Esteban Ocon", "Haas", "+1 lap", 0, 15, "Lapped"));
+        r18.addResult(new RaceResult(15, "Lance Stroll", "Aston Martin", "+1 lap", 0, 22, "Lapped"));
+        r18.addResult(new RaceResult(16, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 12, "Lapped"));
+        r18.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+1 lap", 0, 17, "Lapped"));
+        r18.addResult(new RaceResult(18, "Carlos Sainz", "Williams", "+1 lap", 0, 16, "Lapped"));
+        r18.addResult(new RaceResult(19, "Sergio Pérez", "Cadillac", "+1 lap", 0, 18, "Lapped"));
+        r18.addResult(new RaceResult(20, "Valtteri Bottas", "Cadillac", "DNF", 0, 19, "Retired"));
+        r18.addResult(new RaceResult(21, "Franco Colapinto", "Alpine", "DNF", 0, 20, "Retired"));
+        r18.addResult(new RaceResult(22, "Oliver Bearman", "Haas", "DNF", 0, 13, "Retired"));
+        raceRepo.save(r18);
+
+        Race r19 = race("Mexico City Grand Prix", "Autódromo Hermanos Rodríguez",
+            LocalDate.of(2026, 11, 1), "Mexico", 19, 71, 4.304,
+            "Run at 2,250 m altitude — thinner air means less downforce and a unique tuning challenge.");
+        r19.addResult(new RaceResult(1, "Max Verstappen", "Red Bull", "2:20:28.772", 25, 5, "Finished"));
+        r19.addResult(new RaceResult(2, "Lewis Hamilton", "Ferrari", "+0.799", 18, 1, "Finished"));
+        r19.addResult(new RaceResult(3, "Andrea Kimi Antonelli", "Mercedes", "+4.006", 15, 4, "Finished"));
+        r19.addResult(new RaceResult(4, "Charles Leclerc", "Ferrari", "+10.707", 12, 3, "Finished"));
+        r19.addResult(new RaceResult(5, "Lando Norris", "McLaren", "+11.778", 10, 6, "Finished"));
+        r19.addResult(new RaceResult(6, "George Russell", "Mercedes", "+12.263", 8, 2, "Finished"));
+        r19.addResult(new RaceResult(7, "Liam Lawson", "Racing Bulls", "+20.899", 6, 22, "Finished"));
+        r19.addResult(new RaceResult(8, "Gabriel Bortoleto", "Audi", "+22.041", 4, 13, "Finished"));
+        r19.addResult(new RaceResult(9, "Isack Hadjar", "Red Bull", "+22.503", 2, 7, "Finished"));
+        r19.addResult(new RaceResult(10, "Ryo Hirakawa", "Haas", "+25.373", 1, 18, "Finished"));
+        r19.addResult(new RaceResult(11, "Alexander Albon", "Williams", "+27.562", 0, 16, "Finished"));
+        r19.addResult(new RaceResult(12, "Carlos Sainz", "Williams", "+28.638", 0, 15, "Finished"));
+        r19.addResult(new RaceResult(13, "Oscar Piastri", "McLaren", "+29.475", 0, 12, "Finished"));
+        r19.addResult(new RaceResult(14, "Nico Hülkenberg", "Audi", "+29.977", 0, 10, "Finished"));
+        r19.addResult(new RaceResult(15, "Franco Colapinto", "Alpine", "+30.204", 0, 11, "Finished"));
+        r19.addResult(new RaceResult(16, "Sergio Pérez", "Cadillac", "+30.695", 0, 20, "Finished"));
+        r19.addResult(new RaceResult(17, "Pierre Gasly", "Alpine", "+51.483", 0, 9, "Finished"));
+        r19.addResult(new RaceResult(18, "Arvid Lindblad", "Racing Bulls", "DNF", 0, 8, "Retired"));
+        r19.addResult(new RaceResult(19, "Oliver Bearman", "Haas", "DNF", 0, 14, "Retired"));
+        r19.addResult(new RaceResult(20, "Valtteri Bottas", "Cadillac", "DNF", 0, 21, "Retired"));
+        r19.addResult(new RaceResult(21, "Lance Stroll", "Aston Martin", "DNF", 0, 19, "Retired"));
+        r19.addResult(new RaceResult(22, "Fernando Alonso", "Aston Martin", "DNF", 0, 17, "Retired"));
+        raceRepo.save(r19);
+
+        Race r20 = race("São Paulo Grand Prix", "Autódromo José Carlos Pace",
+            LocalDate.of(2026, 11, 8), "Brazil", 20, 71, 4.309,
+            "Anti-clockwise, bumpy, and notoriously weather-volatile. Always delivers drama.");
+        r20.addResult(new RaceResult(1, "Lando Norris", "McLaren", "1:35:23.504", 25, 1, "Finished"));
+        r20.addResult(new RaceResult(2, "Max Verstappen", "Red Bull", "+14.602", 18, 21, "Finished"));
+        r20.addResult(new RaceResult(3, "Isack Hadjar", "Red Bull", "+24.485", 15, 5, "Finished"));
+        r20.addResult(new RaceResult(4, "George Russell", "Mercedes", "+33.991", 12, 7, "Finished"));
+        r20.addResult(new RaceResult(5, "Andrea Kimi Antonelli", "Mercedes", "+41.017", 10, 2, "Finished"));
+        r20.addResult(new RaceResult(6, "Oscar Piastri", "McLaren", "+56.475", 8, 10, "Finished"));
+        r20.addResult(new RaceResult(7, "Liam Lawson", "Racing Bulls", "+1:15.402", 6, 3, "Finished"));
+        r20.addResult(new RaceResult(8, "Charles Leclerc", "Ferrari", "+1:18.586", 4, 14, "Finished"));
+        r20.addResult(new RaceResult(9, "Lewis Hamilton", "Ferrari", "+1 lap", 2, 20, "Lapped"));
+        r20.addResult(new RaceResult(10, "Nico Hülkenberg", "Audi", "+1 lap", 1, 4, "Lapped"));
+        r20.addResult(new RaceResult(11, "Arvid Lindblad", "Racing Bulls", "+1 lap", 0, 18, "Lapped"));
+        r20.addResult(new RaceResult(12, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 8, "Lapped"));
+        r20.addResult(new RaceResult(13, "Franco Colapinto", "Alpine", "+1 lap", 0, 13, "Lapped"));
+        r20.addResult(new RaceResult(14, "Pierre Gasly", "Alpine", "+1 lap", 0, 15, "Lapped"));
+        r20.addResult(new RaceResult(15, "Alexander Albon", "Williams", "+1 lap", 0, 9, "Lapped"));
+        r20.addResult(new RaceResult(16, "Gabriel Bortoleto", "Audi", "+1 lap", 0, 19, "Lapped"));
+        r20.addResult(new RaceResult(17, "Oliver Bearman", "Haas", "+1 lap", 0, 6, "Lapped"));
+        r20.addResult(new RaceResult(18, "Sergio Pérez", "Cadillac", "+2 laps", 0, 22, "Lapped"));
+        r20.addResult(new RaceResult(19, "Carlos Sainz", "Williams", "+2 laps", 0, 12, "Lapped"));
+        r20.addResult(new RaceResult(20, "Rafael Câmara", "Haas", "+2 laps", 0, 11, "Lapped"));
+        r20.addResult(new RaceResult(21, "Lance Stroll", "Aston Martin", "DNF", 0, 16, "Retired"));
+        r20.addResult(new RaceResult(22, "Valtteri Bottas", "Cadillac", "DNS", 0, 17, "Did not start"));
+        raceRepo.save(r20);
+
+        Race r21 = race("Las Vegas Grand Prix", "Las Vegas Strip Street Circuit",
+            LocalDate.of(2026, 11, 22), "USA", 21, 50, 6.201,
+            "Night race down the Vegas Strip. Long straights make it one of the highest top-speed tracks on the calendar.");
+        r21.addResult(new RaceResult(1, "Max Verstappen", "Red Bull", "1:27:39.624", 25, 1, "Finished"));
+        r21.addResult(new RaceResult(2, "Lando Norris", "McLaren", "+0.639", 18, 3, "Finished"));
+        r21.addResult(new RaceResult(3, "Oscar Piastri", "McLaren", "+1.529", 15, 17, "Finished"));
+        r21.addResult(new RaceResult(4, "Andrea Kimi Antonelli", "Mercedes", "+2.574", 12, 6, "Finished"));
+        r21.addResult(new RaceResult(5, "Pierre Gasly", "Alpine", "+2.927", 10, 8, "Finished"));
+        r21.addResult(new RaceResult(6, "Franco Colapinto", "Alpine", "+7.955", 8, 9, "Finished"));
+        r21.addResult(new RaceResult(7, "Lewis Hamilton", "Ferrari", "+12.795", 6, 11, "Finished"));
+        r21.addResult(new RaceResult(8, "Carlos Sainz", "Williams", "+12.938", 4, 20, "Finished"));
+        r21.addResult(new RaceResult(9, "George Russell", "Mercedes", "+13.192", 2, 2, "Finished"));
+        r21.addResult(new RaceResult(10, "Charles Leclerc", "Ferrari", "+17.554", 1, 10, "Finished"));
+        r21.addResult(new RaceResult(11, "Nico Hülkenberg", "Audi", "+22.720", 0, 12, "Finished"));
+        r21.addResult(new RaceResult(12, "Gabriel Bortoleto", "Audi", "+28.602", 0, 13, "Finished"));
+        r21.addResult(new RaceResult(13, "Oliver Bearman", "Haas", "+28.843", 0, 22, "Finished"));
+        r21.addResult(new RaceResult(14, "Liam Lawson", "Racing Bulls", "+36.588", 0, 7, "Finished"));
+        r21.addResult(new RaceResult(15, "Isack Hadjar", "Red Bull", "+46.488", 0, 4, "Finished"));
+        r21.addResult(new RaceResult(16, "Rafael Câmara", "Haas", "+47.814", 0, 15, "Finished"));
+        r21.addResult(new RaceResult(17, "Lance Stroll", "Aston Martin", "+1:08.353", 0, 21, "Finished"));
+        r21.addResult(new RaceResult(18, "Valtteri Bottas", "Cadillac", "+1:11.673", 0, 19, "Finished"));
+        r21.addResult(new RaceResult(19, "Fernando Alonso", "Aston Martin", "DNF", 0, 18, "Retired"));
+        r21.addResult(new RaceResult(20, "Arvid Lindblad", "Racing Bulls", "DNF", 0, 5, "Retired"));
+        r21.addResult(new RaceResult(21, "Sergio Pérez", "Cadillac", "DNF", 0, 16, "Retired"));
+        r21.addResult(new RaceResult(22, "Alexander Albon", "Williams", "DNS", 0, 14, "Did not start"));
+        raceRepo.save(r21);
+
+        Race r22 = race("Qatar Grand Prix", "Losail International Circuit",
+            LocalDate.of(2026, 11, 29), "Qatar", 22, 57, 5.419,
+            "Fast, flowing medium- and high-speed corners under floodlights. High tyre stress on the long sweepers.");
+        r22.addResult(new RaceResult(1, "Andrea Kimi Antonelli", "Mercedes", "1:23:58.209", 25, 2, "Finished"));
+        r22.addResult(new RaceResult(2, "George Russell", "Mercedes", "+31.476", 18, 1, "Finished"));
+        r22.addResult(new RaceResult(3, "Oscar Piastri", "McLaren", "+33.017", 15, 4, "Finished"));
+        r22.addResult(new RaceResult(4, "Max Verstappen", "Red Bull", "+34.254", 12, 6, "Finished"));
+        r22.addResult(new RaceResult(5, "Lando Norris", "McLaren", "+39.131", 10, 3, "Finished"));
+        r22.addResult(new RaceResult(6, "Lewis Hamilton", "Ferrari", "+57.518", 8, 9, "Finished"));
+        r22.addResult(new RaceResult(7, "Charles Leclerc", "Ferrari", "+58.001", 6, 7, "Finished"));
+        r22.addResult(new RaceResult(8, "Isack Hadjar", "Red Bull", "+59.323", 4, 5, "Finished"));
+        r22.addResult(new RaceResult(9, "Liam Lawson", "Racing Bulls", "+1 lap", 2, 10, "Lapped"));
+        r22.addResult(new RaceResult(10, "Gabriel Bortoleto", "Audi", "+1 lap", 1, 13, "Lapped"));
+        r22.addResult(new RaceResult(11, "Oliver Bearman", "Haas", "+1 lap", 0, 11, "Lapped"));
+        r22.addResult(new RaceResult(12, "Nico Hülkenberg", "Audi", "+1 lap", 0, 15, "Lapped"));
+        r22.addResult(new RaceResult(13, "Franco Colapinto", "Alpine", "+1 lap", 0, 14, "Lapped"));
+        r22.addResult(new RaceResult(14, "Pierre Gasly", "Alpine", "+1 lap", 0, 12, "Lapped"));
+        r22.addResult(new RaceResult(15, "Carlos Sainz", "Williams", "+1 lap", 0, 16, "Lapped"));
+        r22.addResult(new RaceResult(16, "Rafael Câmara", "Haas", "+1 lap", 0, 18, "Lapped"));
+        r22.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+2 laps", 0, 17, "Lapped"));
+        r22.addResult(new RaceResult(18, "Sergio Pérez", "Cadillac", "+2 laps", 0, 22, "Lapped"));
+        r22.addResult(new RaceResult(19, "Valtteri Bottas", "Cadillac", "+3 laps", 0, 21, "Lapped"));
+        r22.addResult(new RaceResult(20, "Fernando Alonso", "Aston Martin", "DNF", 0, 19, "Retired"));
+        r22.addResult(new RaceResult(21, "Lance Stroll", "Aston Martin", "DNF", 0, 20, "Retired"));
+        r22.addResult(new RaceResult(22, "Arvid Lindblad", "Racing Bulls", "DNF", 0, 8, "Retired"));
+        raceRepo.save(r22);
+
+        Race r23 = race("Abu Dhabi Grand Prix", "Yas Marina Circuit",
+            LocalDate.of(2026, 12, 6), "UAE", 23, 58, 5.281,
+            "The season finale at Yas Island. Day-to-dusk twilight race ending under the marina's lights.");
+        r23.addResult(new RaceResult(1, "Max Verstappen", "Red Bull", "1:27:36.635", 25, 4, "Finished"));
+        r23.addResult(new RaceResult(2, "Oscar Piastri", "McLaren", "+1.672", 18, 5, "Finished"));
+        r23.addResult(new RaceResult(3, "Andrea Kimi Antonelli", "Mercedes", "+2.315", 15, 2, "Finished"));
+        r23.addResult(new RaceResult(4, "George Russell", "Mercedes", "+9.533", 12, 3, "Finished"));
+        r23.addResult(new RaceResult(5, "Lando Norris", "McLaren", "+13.790", 10, 7, "Finished"));
+        r23.addResult(new RaceResult(6, "Lewis Hamilton", "Ferrari", "+15.802", 8, 6, "Finished"));
+        r23.addResult(new RaceResult(7, "Charles Leclerc", "Ferrari", "+17.050", 6, 8, "Finished"));
+        r23.addResult(new RaceResult(8, "Isack Hadjar", "Red Bull", "+23.772", 4, 1, "Finished"));
+        r23.addResult(new RaceResult(9, "Pierre Gasly", "Alpine", "+1:14.443", 2, 11, "Finished"));
+        r23.addResult(new RaceResult(10, "Oliver Bearman", "Haas", "+1:23.174", 1, 14, "Finished"));
+        r23.addResult(new RaceResult(11, "Franco Colapinto", "Alpine", "+1:25.366", 0, 13, "Finished"));
+        r23.addResult(new RaceResult(12, "Nico Hülkenberg", "Audi", "+1:26.310", 0, 12, "Finished"));
+        r23.addResult(new RaceResult(13, "Liam Lawson", "Racing Bulls", "+1:26.852", 0, 10, "Finished"));
+        r23.addResult(new RaceResult(14, "Carlos Sainz", "Williams", "+1 lap", 0, 15, "Lapped"));
+        r23.addResult(new RaceResult(15, "Rafael Câmara", "Haas", "+1 lap", 0, 18, "Lapped"));
+        r23.addResult(new RaceResult(16, "Fernando Alonso", "Aston Martin", "+1 lap", 0, 19, "Lapped"));
+        r23.addResult(new RaceResult(17, "Alexander Albon", "Williams", "+1 lap", 0, 17, "Lapped"));
+        r23.addResult(new RaceResult(18, "Lance Stroll", "Aston Martin", "+1 lap", 0, 20, "Lapped"));
+        r23.addResult(new RaceResult(19, "Sergio Pérez", "Cadillac", "+2 laps", 0, 22, "Lapped"));
+        r23.addResult(new RaceResult(20, "Gabriel Bortoleto", "Audi", "DNF", 0, 16, "Retired"));
+        r23.addResult(new RaceResult(21, "Valtteri Bottas", "Cadillac", "DNF", 0, 21, "Retired"));
+        r23.addResult(new RaceResult(22, "Arvid Lindblad", "Racing Bulls", "DNF", 0, 9, "Retired"));
+        raceRepo.save(r23);
     }
 
     private void seedNews() {
-        LocalDateTime now = LocalDateTime.now();
         newsRepo.save(new News(
-            "How the new Madring circuit looks ahead of its inaugural GP",
-            "Gallery showcasing the brand-new Madring in Madrid as it prepares for its first Formula 1 Grand Prix.",
-            now.minusHours(3),
-            "https://www.formula1.com/en/latest/article/gallery-how-the-new-madring-circuit-looks-ahead-of-its-inaugural-grand-prix.1lTvNgTWC4KjCLwjoVvRVy",
-            "https://media.formula1.com/image/upload/t_16by9Centre/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Spain%20(Madrid)/16x9%20single%20image%20-%202026-09-09T161943.864.webp"
+            "'This is just the beginning' – Antonelli collects F1 title trophy",
+            "Kimi Antonelli and Mercedes were officially crowned the 2026 Formula 1 World Champions as they collected their trophies at the FIA Awards in Shanghai.",
+            LocalDateTime.of(2026, 12, 13, 14, 3),
+            "https://www.formula1.com/en/latest/article/this-is-just-the-beginning-antonelli-reflects-on-historic-title-triumph-as-he-receives-world-championship-trophy-at-fia-awards.2Rs13ay4pwKZsEFtaO7ndg",
+            "https://media.formula1.com/image/upload/t_16by9Centre/f_auto/q_auto/v1797087279/trackside-images/2026/FIA_Awards_2026/2309504004.jpg"
         ));
         newsRepo.save(new News(
-            "5 storylines we're excited about ahead of the Spanish GP",
-            "A preview of the inaugural Madring weekend — from Sainz on home soil to a title fight running hot.",
-            now.minusHours(8),
-            "https://www.formula1.com/en/latest/article/its-race-week-5-storylines-were-excited-about-ahead-of-the-2026-spanish-grand-prix.7bNRgNDfu8bVIRr80W4T9x",
-            "https://media.formula1.com/image/upload/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Spain%20(Madrid)/It's%20Race%20Week%20Display%20template%20(6).webp"
+            "The 5 teams who could win the 2027 F1 title",
+            "We take a look at which teams are most likely to be celebrating winning the team title in 2027.",
+            LocalDateTime.of(2026, 12, 13, 10, 36),
+            "https://www.formula1.com/en/latest/article/the-5-teams-who-are-most-likely-to-win-the-2027-constructors-championship-title.tCHovqkk5X6NNEOPvB0ae",
+            "https://media.formula1.com/image/upload/t_16by9North/f_auto/q_auto/v1794176312/trackside-images/2026/F1_Grand_Prix_of_Brazil/2304186169.jpg"
         ));
         newsRepo.save(new News(
-            "Exclusive: Sainz on bringing F1 back to his home city of Madrid",
-            "The Williams driver reflects on what it means to have Formula 1 racing in his hometown for the first time.",
-            now.minusHours(14),
-            "https://www.formula1.com/en/latest/article/exclusive-sainz-on-bringing-f1-back-to-his-home-city-of-madrid.1nvETS54jP1KT8ro632NjN",
-            "https://media.formula1.com/image/upload/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Spain%20(Madrid)/EXCLUSIVEINTERVIEWADHOC%20FEATURE%20V4%20DISPLAY%20(10).webp"
+            "What struck me most about Antonelli just hours after his title win",
+            "F1 TV analyst and IndyCar race winner James Hinchcliffe sat down to interview Kimi Antonelli just a few hours after he clinched the World Championship in Mexico City.",
+            LocalDateTime.of(2026, 12, 12, 11, 46),
+            "https://www.formula1.com/en/latest/article/what-struck-me-most-about-antonelli-just-hours-after-his-title-win.3PwmGB6DhR6u66YYzB1gjf",
+            "https://media.formula1.com/image/upload/t_16by9Centre/f_auto/q_auto/v1793619964/fom-website/2026/Mexico/GettyImages-2303048687.jpg"
         ));
         newsRepo.save(new News(
-            "De la Rosa on how Aston Martin's risky upgrades paid off",
-            "The former F1 driver breaks down how Aston Martin's late-summer upgrade gamble turned into their best weekend of the season.",
-            now.minusDays(1),
-            "https://www.formula1.com/en/latest/article/one-of-the-best-moments-weve-had-de-la-rosa-on-how-aston-martins-risky-upgrade-strategy-paid-off.7upoB0qtRkJJyvu90aoeIE",
-            "https://media.formula1.com/image/upload/t_16by9North/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Aston%20Martin/GettyImages-2287444787.webp"
+            "Verdict delivered in McLaren’s Abu Dhabi Right of Review bid",
+            "The stewards have reached their decision over McLaren’s Right of Review petition from the 2026 Abu Dhabi Grand Prix",
+            LocalDateTime.of(2026, 12, 12, 9, 58),
+            "https://www.formula1.com/en/latest/article/verdict-delivered-in-mclarens-abu-dhabi-gp-right-of-review-appeal.6r0ThGGpqTxJRqON9i8biD",
+            "https://media.formula1.com/image/upload/t_16by9South/f_auto/q_auto/v1797068669/fom-website/2026/Abu%20Dhabi/GettyImages-2306858042.jpg"
         ));
         newsRepo.save(new News(
-            "What is the weather forecast for the Spanish Grand Prix?",
-            "Meteorological conditions expected during the Spanish Grand Prix at the brand-new Madring circuit.",
-            now.minusDays(1).minusHours(6),
-            "https://www.formula1.com/en/latest/article/what-is-the-weather-forecast-for-the-2026-spanish-grand-prix.5TA3WMRX4zHfd8MWH0KjtI",
-            "https://media.formula1.com/image/upload/t_16by9Centre/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Spain%20(Madrid)/GetMyImages-2291863556.webp"
+            "McLaren sells future 2027 Formula 1 car at auction for over $9m",
+            "McLaren have sold one of their 2027 Formula 1 cars for more than $9m at auction, despite the car not yet being built. We look back at some of the most expensive F1 cars ever sold.",
+            LocalDateTime.of(2026, 12, 11, 16, 46),
+            "https://www.formula1.com/en/latest/article/the-most-expensive-f1-cars-ever-sold-at-auction-as-mclarens-2027-challenger-fetches-over-9m.2ticQwHBEha3sE4AfNJFgy",
+            "https://media.formula1.com/image/upload/f_auto/q_auto/v1797002251/fom-website/2026/Lifestyle/ADHOC/McLaren%20MCL41.jpg"
         ));
         newsRepo.save(new News(
-            "What tyres will the teams have for the Spanish Grand Prix?",
-            "Technical breakdown of Pirelli's compound choice and per-driver tyre allocations for the Madrid weekend.",
-            now.minusDays(2),
-            "https://www.formula1.com/en/latest/article/what-tyres-will-the-teams-and-drivers-have-for-the-2026-spanish-grand-prix.2vlcVOBnZUFRCooVcqWG7n",
-            "https://media.formula1.com/image/upload/t_16by9Centre/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Italy/GettyImages-2293525925.webp"
+            "Inside the operation to photograph an F1 season finale",
+            "Getty Images’ Chief Photographer for Formula 1, Clive Rose, reveals the remarkable coordination required to capture the action and celebrations at the Abu Dhabi Grand Prix.",
+            LocalDateTime.of(2026, 12, 11, 15, 3),
+            "https://www.formula1.com/en/latest/article/time-and-distance-is-everything-inside-the-huge-operation-to-photograph-f1s-season-finale.5QF7QKql0NZlJgiT4T7Q8I",
+            "https://media.formula1.com/image/upload/t_16by9North/f_auto/q_auto/v1796999846/fom-website/2026/Lifestyle/ADHOC/GettyImages-2250534290.jpg"
         ));
         newsRepo.save(new News(
-            "8 of the best debut Grands Prix in F1 history",
-            "From title fights to crashes to stunning overtakes — a look back at F1's most memorable inaugural rounds.",
-            now.minusDays(2).minusHours(8),
-            "https://www.formula1.com/en/latest/article/from-title-fights-to-crashes-and-stunning-overtakes-8-of-the-best-debut-grands-prix.7ELl42hCinmG9cRxopzrGv",
-            "https://media.formula1.com/image/upload/t_16by9Centre/c_lfill,w_3392/q_auto/v1740000001/fom-website/2026/Miscellaneous/Historic/GettyImages-1357344473.webp"
+            "Norris has been a great Champion – and doubtless will be again",
+            "F1 Hall of Fame journalist David Tremayne on how Norris has matured this year after clinching the title in 2025.",
+            LocalDateTime.of(2026, 12, 11, 10, 46),
+            "https://www.formula1.com/en/latest/article/norris-has-been-a-great-world-champion-and-doubtless-will-be-again.3DMoGPdniAM5EwSMYzF548",
+            "https://media.formula1.com/image/upload/t_16by9Centre/f_auto/q_auto/v1794165228/fom-website/2026/Sao%20Paulo%20(Brazil)/GettyImages-2304161426.jpg"
         ));
         newsRepo.save(new News(
-            "Our early Bet Builder picks for the Spanish Grand Prix",
-            "Betting recommendations and selections for the upcoming Spanish Grand Prix at the new Madrid circuit.",
-            now.minusDays(3),
-            "https://www.formula1.com/en/latest/article/our-early-bet-builder-selections-made-for-the-spanish-grand-prix.4h1GWpt3fyoQD0gMBHITPA",
-            "https://media.formula1.com/image/upload/t_16by9Centre/c_lfill,w_3392/q_auto/v1740000001/trackside-images/2026/F1_Grand_Prix_of_Spain___Previews/2294328967.webp"
+            "V8 power unit framework approved by FIA for 2030",
+            "The FIA’s World Motor Sport Council (WMSC) has approved the framework for F1’s 2030 power unit regulations, which will include a return to V8 engines.",
+            LocalDateTime.of(2026, 12, 11, 9, 28),
+            "https://www.formula1.com/en/latest/article/v8-power-unit-framework-approved-by-fia-for-2030.5sLuRsAlpez9ili2KgTaQo",
+            "https://media.formula1.com/image/upload/t_16by9South/f_auto/q_auto/v1796980345/fom-website/2026/Miscellaneous/GettyImages-2280340096.jpg"
+        ));
+        newsRepo.save(new News(
+            "Why Aston Martin turned to Wheatley",
+            "Aston Martin have appointed Jonathan Wheatley as Team Principal, allowing Adrian Newey to focus on his technical responsibilities. Lawrence Barretto explains why they have made another leadership change following a difficult season.",
+            LocalDateTime.of(2026, 12, 10, 16, 48),
+            "https://www.formula1.com/en/latest/article/analysis-why-aston-martin-have-turned-to-jonathan-wheatley-as-their-new-team-principal.6ENO6oDX38R0REYHJJOzoN",
+            "https://media.formula1.com/image/upload/t_16by9North/f_auto/q_auto/v1747297542/trackside-images/2025/F1_Grand_Prix_of_Emilia_Romagna___Previews/2215183416.jpg"
+        ));
+        newsRepo.save(new News(
+            "Aston Martin announce Wheatley as new Team Principal",
+            "Jonathan Wheatley is joining Aston Martin as their new Team Principal, with the Silverstone-based outfit making another round of managerial changes after the 2026 season.",
+            LocalDateTime.of(2026, 12, 10, 16, 47),
+            "https://www.formula1.com/en/latest/article/aston-martin-announce-wheatley-as-new-team-principal-in-managerial-reshuffle.6H2o0obz0nexXWW5aSGsZV",
+            "https://media.formula1.com/image/upload/t_16by9North/f_auto/q_auto/v1796920368/fom-website/2026/Aston%20Martin/jonathan%20wheatley%20aston%20martin%20team%20principal.jpg"
+        ));
+        newsRepo.save(new News(
+            "The highs and lows of Williams’ season",
+            "Carlos Sainz and Alex Albon faced a challenging season in 2026, with Williams slipping backwards to a final position of P9.",
+            LocalDateTime.of(2026, 12, 10, 11, 13),
+            "https://www.formula1.com/en/latest/article/sainz-picks-out-highlight-of-williams-long-tough-year-as-albon-reflects-on-mentally-demanding-season.2kUTguKuzULbByCPKdfBHc",
+            "https://media.formula1.com/image/upload/t_16by9Centre/f_auto/q_auto/v1796829623/fom-website/2026/Las%20Vegas/GettyImages-2305955669.jpg"
+        ));
+        newsRepo.save(new News(
+            "Why Mercedes tested their own ‘Macarena’ wing in Abu Dhabi",
+            "In Abu Dhabi last week, Mercedes tried out their own version of the ‘Macarena’ rear wing in FP1. It wasn’t raced and there was a never a plan to do so. Rather it was a proof-of-concept part on which to gather data, ready for use on the 2027 car. Third driver Fred Vesti ran the wing and reported it worked well.",
+            LocalDateTime.of(2026, 12, 10, 9, 20),
+            "https://www.formula1.com/en/latest/article/tech-weekly-why-mercedes-tested-but-didnt-race-their-own-macarena-rear-wing-in-abu-dhabi.18Z7M8MXpSmhDqRLaGKFtn",
+            "https://media.formula1.com/image/upload/t_16by9North/f_auto/q_auto/v1796827601/fom-website/2026/Technical/GettyImages-2308792578.jpg"
+        ));
+        newsRepo.save(new News(
+            "F1 The Show – Tickets now on sale for 2027 season launch in Milan",
+            "Tickets for F1 The Show, which will feature all 22 drivers and 11 teams in a Milan extravaganza, are now on general sale.",
+            LocalDateTime.of(2026, 12, 10, 0, 0),
+            "https://www.formula1.com/en/latest/article/f1-the-show-ticket-sale-date-confirmed-for-2027-season-launch-in-milan.70oBli3fXCMXrEFYpC2Qb8",
+            "https://media.formula1.com/image/upload/t_16by9Centre/f_auto/q_auto/v1796718711/fom-website/campaign/support-f1/F1%20The%20Show/F1%20Live%20Milan%20Driver%20CLEAN%201.jpg"
+        ));
+        newsRepo.save(new News(
+            "The 5 drivers who could win the 2027 F1 title",
+            "We take a look at the Red Bull, Mercedes, McLaren and Ferrari stars who are most likely to take home the 2027 World Championship title.",
+            LocalDateTime.of(2026, 12, 9, 15, 23),
+            "https://www.formula1.com/en/latest/article/the-5-drivers-who-are-most-likely-to-win-the-2027-drivers-championship-title.BBvUisfb8HFKFWhVIDk20",
+            "https://media.formula1.com/image/upload/t_16by9South/f_auto/q_auto/v1796557245/fom-website/2026/Abu%20Dhabi/GettyImages-2308510929.jpg"
         ));
     }
 
@@ -906,64 +1216,149 @@ public class DataInitializer implements CommandLineRunner {
         String base = "https://www.formula1.com";
         int i = 0;
         videoRepo.save(new Video(
-            "Insider Intel: Horses & F1? Sam Collins has the answers",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/c3bc0eac-1bfb-47ad-a671-cc4967bea45e/2aa1cb73-c6f9-4737-a81d-c2602ac71dd4/864x486/match/image.jpg",
-            base + "/en/video/insider-intel-horses-f1-sam-collins-has-the-answers.1865615220934022820",
-            "Insider Intel", ++i));
+            "The story of the 2026 F1 season",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/5e8ca3ef-a647-42fc-a142-7b0a0e5f34c4/e1c25528-af53-4403-a6d6-6e6619964c97/864x486/match/image.jpg",
+            base + "/en/video/the-story-of-the-2026-f1-season.1884303582792542160",
+            "Season Review", ++i));
         videoRepo.save(new Video(
-            "Carlos Sainz's first laps of the Madring | New Spanish GP track",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/336b7bdb-7c9c-4457-94c3-b16bcf66ee88/dba1bf8b-8912-48b8-adfa-1866f4710a92/864x486/match/image.jpg",
-            base + "/en/video/carlos-sainzs-first-laps-of-the-madring-new-spanish-gp-track.1865273374603327554",
-            "Track Preview", ++i));
-        videoRepo.save(new Video(
-            "10 iconic races from Max Verstappen's 10 years at Red Bull",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/6cd6a018-cb62-472f-8799-15023556310a/24fef9b0-7a06-428b-becd-1ba94ee8ee8b/864x486/match/image.jpg",
-            base + "/en/video/10-iconic-races-from-max-verstappens-10-years-at-red-bull.1865246318500627855",
-            "Feature", ++i));
-        videoRepo.save(new Video(
-            "GianPiero Lambiase & Max Verstappen's most iconic radio moments",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/dcbb78b5-42f2-4452-bf59-9969a5c53676/e9a3d2bf-1765-487a-ac33-9297e5ffcd4b/864x486/match/image.jpg",
-            base + "/en/video/gianpiero-lambiase-max-verstappens-most-iconic-radio-moments.1865062761376363648",
-            "Team Radio", ++i));
-        videoRepo.save(new Video(
-            "Ocon and Bearman react to iconic F1 moments and personal highlights",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/49c4899f-b668-41c7-95ca-d5703bf5ae48/fba58de4-8d08-4615-9805-1c4d4434cbfb/864x486/match/image.jpg",
-            base + "/en/video/ocon-and-bearman-react-to-iconic-f1-moments-and-personal-highlights.1865094579309105566",
+            "F1 Drivers react to their 2026 predictions",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/a982c222-c1ec-46e0-baae-7f4680e72f15/e2df5544-d008-4ef2-826f-e99d321a0841/864x486/match/image.jpg",
+            base + "/en/video/f1-drivers-react-to-their-2026-predictions.1884219424776846864",
             "Driver Reactions", ++i));
         videoRepo.save(new Video(
-            "Insider Intel: Pit lane secrets? Sam Collins answers your questions",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/e4d3c21c-46f0-4cd1-ae55-71d360736e9d/f75b21e3-d10d-42f2-89ea-aea490627533/864x486/match/image.jpg",
-            base + "/en/video/insider-intel-pit-lane-secrets-sam-collins-answers-your-questions.1864998552865175085",
-            "Insider Intel", ++i));
+            "Max Verstappen & GP's Final Grand Prix Together Through The Radio!",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/b97c7e67-d521-48c6-95d4-5929ccc166b8/de814f15-3c2c-4093-b1d9-48173dc15974/864x486/match/image.jpg",
+            base + "/en/video/max-verstappen-gp-s-final-grand-prix-together-through-the-radio.1884119857279390837",
+            "Team Radio", ++i));
         videoRepo.save(new Video(
-            "Verstappen's Miami race start 360 amazes The Cooldown Room",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/db3c4183-c9c3-4829-8433-83c48c6be830/e1a18cd0-d07c-44f2-be20-dc0d21b787b4/864x486/match/image.jpg",
-            base + "/en/video/verstappens-miami-race-start-360-amazes-the-cooldown-room.1864518234180660159",
+            "‘I didn’t like that it was dragged out’ – Lawson on contract | F1 Beyond The Grid",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/0d300a65-a010-4a97-97cf-0b5b03cfe0de/314bc753-5b03-4f24-b534-a7a2625edda4/864x486/match/image.jpg",
+            base + "/en/video/i-didn-t-like-that-it-was-dragged-out-lawson-on-contract-f1-beyond-the-grid.1884116534296813182",
+            "Podcast", ++i));
+        videoRepo.save(new Video(
+            "The Cooldown Room - Campos Racing: F2 Teams' Champions",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/263bc196-0cfb-4f69-806a-51d9cb09b988/0d58df38-efe4-4bc6-9f1d-b4e1f68e72ec/864x486/match/image.jpg",
+            base + "/en/video/the-cooldown-room-campos-racing-f2-teams-champions.1884113068323478018",
             "Cooldown Room", ++i));
         videoRepo.save(new Video(
-            "Top 10 Onboard Moments: 2026 Miami Grand Prix",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/f9c39c8a-5d69-4515-8e06-bfae9c97c9c6/e65be0db-6a1f-4760-bbe8-3f08dbfdfa63/864x486/match/image.jpg",
-            base + "/en/video/top-10-onboard-moments-2026-miami-grand-prix.1864359051526489359",
-            "Onboards", ++i));
-        videoRepo.save(new Video(
-            "Jolyon Palmer's Analysis: Miami Grand Prix",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/49459117-19fb-4796-a698-b0d95bab0556/1e47cce3-ab3e-4d3f-b9bd-88a3b29f01af/864x486/match/image.jpg",
-            base + "/en/video/jolyon-palmers-analysis-miami-grand-prix.1864355557152502481",
+            "Jolyon Palmer's Analysis: Max's mighty moves in Abu Dhabi",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/63d8d458-8f6e-495f-8377-ddb89f4fc5b0/cb9f9905-aaaf-46db-80f7-9e906fb24111/864x486/match/image.jpg",
+            base + "/en/video/jolyon-palmer-s-analysis-max-s-mighty-moves-in-abu-dhabi.1884022384812835726",
             "Race Analysis", ++i));
         videoRepo.save(new Video(
-            "Antonelli credits 'keeping cool after a difficult start' for Miami GP victory",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/d3a7d66b-e1e5-4c30-8560-bb594dc820a7/f6b61c48-bc38-4721-b711-a0f084fe383e/864x486/match/image.jpg",
-            base + "/en/video/antonelli-credits-keeping-cool-after-a-difficult-start-for-miami-gp-victory.1864199549747752664",
+            "Top 10 Onboard Moments: 2026 Abu Dhabi Grand Prix",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/a7dbb08a-d359-4c2b-85da-4bb1ae01b118/a20802ff-c538-4389-be75-5534a0d17186/864x486/match/image.jpg",
+            base + "/en/video/top-10-onboard-moments-2026-abu-dhabi-grand-prix.1884009972364510627",
+            "Onboards", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Best race start onboards",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/b161deca-a6a6-4274-b44b-a82a11bff7c0/de799dbb-8ab3-43dc-b34b-0c3fd1ccf2f2/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-best-race-start-onboards.1883936980226757129",
+            "Onboards", ++i));
+        videoRepo.save(new Video(
+            "Radio Rewind: 2026 Abu Dhabi Grand Prix",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/a8922b97-1038-48dd-bc8e-d361c230bef7/a9aaa488-b0ce-4c3a-9e58-b47438971cc2/864x486/match/image.jpg",
+            base + "/en/video/radio-rewind-2026-abu-dhabi-grand-prix.1883926932891110742",
+            "Team Radio", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Russell and Hadjar fight it out for P5",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/03255815-0e5b-4375-8887-a3bec55886e6/997c6b98-58aa-4017-96c6-1f9560655f3f/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-russell-and-hadjar-fight-it-out-for-p5.1883857648331489153",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: The key overtaking moves in Verstappen’s charge to victory",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/cc9bf84f-04be-4116-816b-fdfe6d4b2e07/804086db-6803-4af2-9f2a-78caf3370458/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-the-key-overtaking-moves-in-verstappen-s-charge-to-victory.1883853692503031695",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Bortoleto retires from the race",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/448dc7c5-113d-4186-98e8-23ace85ce76f/aa89eccc-f3e2-4130-9bde-b2c999be1035/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-bortoleto-retires-from-the-race.1883914636938710353",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "DHL Fastest Pit Stop Award - 2026 Abu Dhabi Grand Prix",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/a7cf5484-141b-4e10-b757-933e1ea820c5/750939d1-689d-4047-bec4-261a0b8b3ba9/864x486/match/image.jpg",
+            base + "/en/video/dhl-fastest-pit-stop-award-2026-abu-dhabi-grand-prix.1883854639650312945",
+            "Awards", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Lindblad out on Lap 1 after clash with Gasly",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/1e00b457-f8d3-48ff-b182-19a200582923/aeb29440-2def-4ad1-bfda-a7badbf00d90/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-lindblad-out-on-lap-1-after-clash-with-gasly.1883853866812167290",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Il Volo perform Nessun Dorma to celebrate Antonelli’s title success",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/5a87a254-f0c0-4a3a-820d-07a0384869c1/d06b7a7e-b979-4e01-983b-acc34d6a81bc/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-il-volo-perform-nessun-dorma-to-celebrate-antonelli-s-title-success.1883845524033479777",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Verstappen in tears after victory in season finale",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/0c2136a1-b65b-46be-b62a-ed5d54297c45/acf4fdfe-3cc3-41fc-9af8-e06465d71857/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-verstappen-in-tears-after-victory-in-season-finale.1883839975837385342",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: GP signs off after ‘fairytale’ in last race with Verstappen",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/d2f0d182-425e-4e49-aa48-46b4a7d3f884/5056278f-2752-4f5a-9bd5-94325bfc571e/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-gp-signs-off-after-fairytale-in-last-race-with-verstappen.1883842095823175772",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Antonelli and Verstappen fight it out for P3",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/d31f2309-d40a-449b-8e27-8e6429a6f1cd/d51bf2c9-9aef-4ac1-b04d-459061de6d6d/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-antonelli-and-verstappen-fight-it-out-for-p3.1883841326762722735",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "DHL Fastest Lap Award – 2026 Abu Dhabi Grand Prix",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/d82bbff1-9073-45d3-9abf-ba98033b9c70/b6f9f68a-9492-4ed2-a8f2-3534eef0cd83/864x486/match/image.jpg",
+            base + "/en/video/dhl-fastest-lap-award-2026-abu-dhabi-grand-prix.1883854283369675802",
+            "Awards", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Every driver's over the line team radio",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/84e0a688-8a4a-48bb-a110-45c73d512053/8ef16810-8537-4a49-9bd6-5f8e7d77fe78/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-every-driver-s-over-the-line-team-radio.1883849359350780431",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: The key moment that earned Norris and McLaren a costly penalty",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/0a42152d-05f1-4b25-94ec-bed46b5e4062/c3357a50-4665-458c-aa33-466f1c06224b/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-the-key-moment-that-earned-norris-and-mclaren-a-costly-penalty.1883844875414630262",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "Verstappen: Victory in last race with engineer Gianpiero Lambiase ‘the perfect ending’",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/1f4fcf72-9d19-42b8-bbdb-dbda795370a6/9d016de2-b66a-427a-9f9d-de085d45695d/864x486/match/image.jpg",
+            base + "/en/video/verstappen-victory-in-last-race-with-engineer-gianpiero-lambiase-the-perfect-ending.1883841811890829968",
             "Post-Race", ++i));
         videoRepo.save(new Video(
-            "Norris: 'It hurts a bit… I feel like we should have won the race today'",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/d0a0b4b2-61b1-4b08-b141-ceea85e1b8ba/1f8508ee-1568-46e9-9f48-647ee43efecf/864x486/match/image.jpg",
-            base + "/en/video/norris-it-hurts-a-bit-i-feel-like-we-should-have-won-the-race-today.1864198865995189460",
+            "P2 Piastri: ‘I would have loved to have hung on to the win’",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/c579d4f7-52d4-4efb-ad54-5031d9d70aac/5f8a3961-e2cf-466e-815e-9bcf676b2bee/864x486/match/image.jpg",
+            base + "/en/video/p2-piastri-i-would-have-loved-to-have-hung-on-to-the-win.1883840732673156388",
             "Post-Race", ++i));
         videoRepo.save(new Video(
-            "Leclerc: 'The last lap mistake is all on me… and it cost us P3 or P4'",
-            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/38aceff2-ed03-41bb-9613-130d3200a59c/a428ab7f-3351-40e5-9dde-d50105090259/864x486/match/image.jpg",
-            base + "/en/video/leclerc-the-last-lap-mistake-is-all-on-me-and-it-cost-us-p3-or-p4.1864195705638505236",
+            "Antonelli: P3 in Abu Dhabi ‘a bittersweet end because I think the victory was possible’",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/ff3a5ebf-8b7d-4728-adf5-07c0476ce78b/fed0192b-d6f2-44fa-bcdb-d0f404301269/864x486/match/image.jpg",
+            base + "/en/video/antonelli-p3-in-abu-dhabi-a-bittersweet-end-because-i-think-the-victory-was-possible.1883840478214079751",
             "Post-Race", ++i));
+        videoRepo.save(new Video(
+            "Norris on his crucial battle with Russell for P4 in Abu Dhabi: ‘It was tough but fair’",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/a0941230-5818-410d-9ee0-2058a0496eb4/733737e1-1986-4d3c-bb26-566bfa51cd86/864x486/match/image.jpg",
+            base + "/en/video/norris-on-his-crucial-battle-with-russell-for-p4-in-abu-dhabi-it-was-tough-but-fair.1883838683744147156",
+            "Post-Race", ++i));
+        videoRepo.save(new Video(
+            "Russell on his tough 2026 season: ‘I’m glad it’s just come to an end’",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/cba88514-e78a-4f6d-b685-7420f15171d5/6f1f216d-9aad-4c6b-a6c1-e56f236ffc73/864x486/match/image.jpg",
+            base + "/en/video/russell-on-his-tough-2026-season-i-m-glad-it-s-just-come-to-an-end.1883842621600281349",
+            "Post-Race", ++i));
+        videoRepo.save(new Video(
+            "2026 Abu Dhabi Grand Prix: Verstappen crosses the line to take victory in the season finale",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/92a7346b-ae45-489b-a190-2a294bd0a63c/948311a8-ad09-4b29-ae4f-7144d09497e4/864x486/match/image.jpg",
+            base + "/en/video/2026-abu-dhabi-grand-prix-verstappen-crosses-the-line-to-take-victory-in-the-season-finale.1883840704309421906",
+            "Race Moments", ++i));
+        videoRepo.save(new Video(
+            "Race Highlights: 2026 Abu Dhabi Grand Prix",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/5ff92413-7b14-44a0-9025-1e3d2ceea9e4/31bbf7a7-b891-470d-bac4-50172dcc7650/864x486/match/image.jpg",
+            base + "/en/video/race-highlights-2026-abu-dhabi-grand-prix.1883840687922328321",
+            "Highlights", ++i));
+        videoRepo.save(new Video(
+            "Qualifying Highlights: 2026 Abu Dhabi Grand Prix",
+            "https://d2n9h2wits23hf.cloudfront.net/image/v1/static/6057949432001/07a984b1-d96e-40a4-b55c-f7845531b30e/0fc860bd-aa25-480c-8090-7e4176b65757/864x486/match/image.jpg",
+            base + "/en/video/qualifying-highlights-2026-abu-dhabi-grand-prix.1883751356358576933",
+            "Highlights", ++i));
     }
 }

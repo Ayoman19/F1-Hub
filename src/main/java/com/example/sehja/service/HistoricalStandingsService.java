@@ -1,7 +1,11 @@
 package com.example.sehja.service;
 
+import com.example.sehja.config.Circuits;
 import com.example.sehja.config.TeamColors;
 import com.example.sehja.model.Driver;
+import com.example.sehja.model.Race;
+import com.example.sehja.model.RaceResult;
+import com.example.sehja.model.ScheduledRace;
 import com.example.sehja.model.Team;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,7 +20,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,6 +53,8 @@ public class HistoricalStandingsService {
     private final ConcurrentMap<String, WikiSummary> wikiCache = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, DriverCareer> careerCache = new ConcurrentHashMap<>();
     private final ConcurrentMap<Integer, String> championByYear = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Integer, List<ScheduledRace>> scheduleCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, Race> raceCache = new ConcurrentHashMap<>();
 
     public List<Driver> driverStandings(int year) {
         return driverCache.computeIfAbsent(year, this::fetchDriverStandings);
@@ -182,6 +190,135 @@ public class HistoricalStandingsService {
                 return team != null && team.getName().equals(d.getTeam());
             })
             .toList();
+    }
+
+    public List<ScheduledRace> schedule(int year) {
+        // Don't cache an empty answer (e.g. Jolpica briefly unreachable) — try again next request
+        List<ScheduledRace> cached = scheduleCache.get(year);
+        if (cached != null) return cached;
+        List<ScheduledRace> fetched = fetchSchedule(year);
+        if (!fetched.isEmpty()) scheduleCache.put(year, fetched);
+        return fetched;
+    }
+
+    private List<ScheduledRace> fetchSchedule(int year) {
+        try {
+            JsonNode races = ergast(year + ".json?limit=100").path("MRData").path("RaceTable").path("Races");
+            JsonNode winners = ergast(year + "/results/1.json?limit=100").path("MRData").path("RaceTable").path("Races");
+            Map<Integer, JsonNode> winnerByRound = new HashMap<>();
+            for (JsonNode w : winners) winnerByRound.put(w.path("round").asInt(), w.path("Results").path(0));
+
+            List<ScheduledRace> out = new ArrayList<>();
+            for (JsonNode r : races) {
+                int round = r.path("round").asInt();
+                JsonNode win = winnerByRound.get(round);
+                String winner = win == null ? null
+                    : (win.path("Driver").path("givenName").asText() + " " + win.path("Driver").path("familyName").asText()).trim();
+                String winnerTeam = win == null ? null : win.path("Constructor").path("name").asText(null);
+                JsonNode circuit = r.path("Circuit");
+                out.add(new ScheduledRace(null, round, r.path("raceName").asText(),
+                    circuit.path("circuitName").asText(), circuit.path("Location").path("country").asText(),
+                    java.time.LocalDate.parse(r.path("date").asText()), winner, winnerTeam,
+                    "/race/" + year + "/" + round, circuit.path("circuitId").asText(null)));
+            }
+            return out;
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    /** A single race from Jolpica (with results when it has been run), shaped like our seeded races. */
+    public Optional<Race> raceDetail(int year, int round) {
+        String key = year + "/" + round;
+        Race cached = raceCache.get(key);
+        if (cached != null) return Optional.of(cached);
+        Optional<Race> fetched = fetchRaceDetail(year, round);
+        // Only cache races that are complete; upcoming ones may gain results later
+        fetched.filter(r -> !r.getResults().isEmpty()).ifPresent(r -> raceCache.put(key, r));
+        return fetched;
+    }
+
+    private Optional<Race> fetchRaceDetail(int year, int round) {
+        try {
+            JsonNode races = ergast(year + "/" + round + "/results.json?limit=100").path("MRData").path("RaceTable").path("Races");
+            boolean hasResults = races.isArray() && races.size() > 0;
+            if (!hasResults) {
+                races = ergast(year + "/" + round + ".json").path("MRData").path("RaceTable").path("Races");
+                if (!races.isArray() || races.size() == 0) return Optional.empty();
+            }
+            JsonNode r = races.get(0);
+            JsonNode circuit = r.path("Circuit");
+            Race race = new Race(r.path("raceName").asText(), circuit.path("circuitName").asText(),
+                java.time.LocalDate.parse(r.path("date").asText()), circuit.path("Location").path("country").asText());
+            race.setRound(round);
+            applyCircuitInfo(race, circuit.path("circuitId").asText(null), circuit.path("url").asText(null), false);
+
+            if (hasResults) {
+                // Laps actually run that day (older races differ from today's distance)
+                int winnerLaps = r.path("Results").path(0).path("laps").asInt();
+                for (JsonNode x : r.path("Results")) race.addResult(toResult(x, winnerLaps));
+                race.setLaps(winnerLaps);
+            }
+            return Optional.of(race);
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Fills layout + description from {@link Circuits}, falling back to the circuit's Wikipedia page.
+     * Laps/length only describe today's layout, so they're applied for current-calendar races only.
+     */
+    public void applyCircuitInfo(Race race, String circuitId, String wikipediaUrl, boolean currentLayout) {
+        Circuits.Info info = Circuits.get(circuitId);
+        if (info != null) {
+            race.setLayoutUrl(info.layoutUrl());
+            race.setDescription(info.description());
+            if (currentLayout) {
+                race.setLaps(info.laps());
+                race.setCircuitLengthKm(info.lengthKm());
+            }
+        }
+        if (race.getLayoutUrl() == null || race.getDescription() == null) {
+            WikiSummary w = wikipediaSummary(wikiTitleFromUrl(wikipediaUrl));
+            if (race.getLayoutUrl() == null) race.setLayoutUrl(w.thumbnail());
+            if (race.getDescription() == null) race.setDescription(firstSentences(w.extract(), 420));
+        }
+    }
+
+    private static String firstSentences(String text, int maxLen) {
+        if (text == null || text.length() <= maxLen) return text;
+        int cut = text.lastIndexOf(". ", maxLen);
+        return cut > 0 ? text.substring(0, cut + 1) : text.substring(0, maxLen) + "…";
+    }
+
+    private static RaceResult toResult(JsonNode x, int winnerLaps) {
+        String positionText = x.path("positionText").asText();
+        String jolpicaStatus = x.path("status").asText();
+        boolean classified = positionText.matches("\\d+");
+        String status, time;
+        if (classified && "Finished".equals(jolpicaStatus) && x.has("Time")) {
+            status = "Finished";
+            time = x.path("Time").path("time").asText();
+        } else if (classified) {
+            // Lapped (or classified despite stopping), e.g. "+1 Lap", "Lapped", "Engine"
+            status = "Lapped";
+            int down = winnerLaps - x.path("laps").asInt();
+            time = !jolpicaStatus.equals("Lapped") && !jolpicaStatus.equals("Finished") ? jolpicaStatus
+                : down > 0 ? "+" + down + (down == 1 ? " lap" : " laps") : "Classified";
+        } else if (positionText.equals("W") || positionText.equals("F") || jolpicaStatus.equals("Did not start")) {
+            status = "Did not start";
+            time = positionText.equals("F") ? "DNQ" : "DNS";
+        } else {
+            status = "Retired";
+            time = positionText.equals("D") || positionText.equals("E") ? "DSQ" : jolpicaStatus.isBlank() ? "DNF" : jolpicaStatus;
+        }
+        String driver = (x.path("Driver").path("givenName").asText() + " " + x.path("Driver").path("familyName").asText()).trim();
+        double points = x.path("points").asDouble();
+        RaceResult res = new RaceResult(x.path("position").asInt(), driver, x.path("Constructor").path("name").asText(),
+            time, (int) Math.round(points), x.path("grid").asInt(), status);
+        res.setPointsText(points == Math.floor(points) ? String.valueOf((int) points) : String.valueOf(points));
+        return res;
     }
 
     private List<Driver> fetchDriverStandings(int year) {
