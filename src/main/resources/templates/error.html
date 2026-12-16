@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${status} + ' - F1 Hub'">Error - F1 Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css?v=14">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="brand">
+                <span class="logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 5 L10 12 L3 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10 5 L17 12 L10 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+                        <path d="M17 5 L24 12 L17 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+                    </svg>
+                </span>
+                <span>F1 HUB</span>
+            </a>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/standings">Standings</a></li>
+                <li><a href="/constructors">Constructors</a></li>
+                <li><a href="/calendar">Calendar</a></li>
+                <li><a href="/garage">Garage</a></li>
+                <li><a href="/race">Race</a></li>
+                <li><a href="/news">News</a></li>
+                <li><a href="/videos">Videos</a></li>
+                <li><a href="/season">Season</a></li>
+                <li><a href="/predict">Predict</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <section class="error-page" th:with="notFound=${status == 404}">
+            <span class="error-flag" aria-hidden="true" th:text="${notFound} ? '🏁' : '🟡'">🏁</span>
+            <span class="error-code" th:text="${status}">404</span>
+            <h2 th:text="${notFound} ? 'Off track.' : 'Red flag.'">Off track.</h2>
+            <p class="error-msg" th:text="${notFound}
+                    ? (${message} != null and !${#strings.isEmpty(message)} and ${message} != 'No message available'
+                        ? ${message}
+                        : 'That page doesn\'t exist, or it was moved to a different part of the paddock.')
+                    : 'Something went wrong on our side. Give it another lap and try again.'">
+                That page doesn't exist.
+            </p>
+            <p class="error-path" th:if="${path != null}">
+                <code th:text="${path}">/unknown</code>
+            </p>
+            <div class="hero-actions">
+                <a href="/" class="btn btn-primary">Back to pit lane →</a>
+                <a href="/standings" class="btn btn-ghost">Standings</a>
+                <a href="/calendar" class="btn btn-ghost">Calendar</a>
+            </div>
+        </section>
+    </div>
+    <footer class="site-footer">
+        <div class="container">
+            <a href="/" class="footer-brand">F1 <span>HUB</span></a>
+            <ul>
+                <li><a href="/standings">Standings</a></li>
+                <li><a href="/constructors">Constructors</a></li>
+                <li><a href="/calendar">Calendar</a></li>
+                <li><a href="/news">News</a></li>
+                <li><a href="/videos">Videos</a></li>
+                <li><a href="/season">Season</a></li>
+                <li><a href="/predict">Predict</a></li>
+            </ul>
+            <p class="footer-note">Unofficial fan project. Not affiliated with Formula 1, the FIA, or any team.</p>
+        </div>
+    </footer>
+</body>
+</html>

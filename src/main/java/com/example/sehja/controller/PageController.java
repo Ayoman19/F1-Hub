@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @Controller
 public class PageController {
@@ -149,9 +151,7 @@ public class PageController {
     @GetMapping("/team/{id}")
     public String teamDetail(@PathVariable Long id, Model model) {
         Team team = teamRepo.findById(id).orElse(null);
-        if (team == null) {
-            return "team-detail";
-        }
+        if (team == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Team not found");
         List<Driver> lineup = driverRepo.findByTeamOrderByPositionAsc(team.getName());
         model.addAttribute("team", team);
         model.addAttribute("lineup", lineup);
@@ -161,9 +161,7 @@ public class PageController {
     @GetMapping("/race/{id}")
     public String raceDetail(@PathVariable Long id, Model model) {
         Race race = raceRepo.findById(id).orElse(null);
-        if (race == null) {
-            return "race-detail";
-        }
+        if (race == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Race not found");
         populateRace(race, ScheduleService.CURRENT_YEAR, model);
         return "race-detail";
     }
@@ -196,9 +194,7 @@ public class PageController {
     @GetMapping("/news/{id}")
     public String newsDetail(@PathVariable Long id, Model model) {
         News article = newsRepo.findById(id).orElse(null);
-        if (article == null) {
-            return "news-detail";
-        }
+        if (article == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Article not found");
         DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy");
         DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm");
         model.addAttribute("article", article);
@@ -210,11 +206,7 @@ public class PageController {
     @GetMapping("/driver/historic/{year}/{slug}")
     public String historicDriverDetail(@PathVariable Integer year, @PathVariable String slug, Model model) {
         var driverOpt = historical.driverForYear(year, slug);
-        if (driverOpt.isEmpty()) {
-            model.addAttribute("historic", true);
-            model.addAttribute("selectedYear", year);
-            return "driver-detail";
-        }
+        if (driverOpt.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No " + year + " season data for this driver");
         com.example.sehja.model.Driver driver = driverOpt.get();
         var career = historical.driverCareer(slug);
         if (driver.getChampionships() == null) driver.setChampionships(career.championships());
@@ -242,11 +234,7 @@ public class PageController {
     @GetMapping("/team/historic/{year}/{slug}")
     public String historicTeamDetail(@PathVariable Integer year, @PathVariable String slug, Model model) {
         var teamOpt = historical.teamForYear(year, slug);
-        if (teamOpt.isEmpty()) {
-            model.addAttribute("historic", true);
-            model.addAttribute("selectedYear", year);
-            return "team-detail";
-        }
+        if (teamOpt.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No " + year + " season data for this team");
         com.example.sehja.model.Team team = teamOpt.get();
         // If this team is still on the current grid, enrich with the rich profile data
         // (logo, car image, full name, history, base, engine, principal, titles) — but keep
@@ -278,9 +266,7 @@ public class PageController {
     @GetMapping("/driver/{id}")
     public String driverDetail(@PathVariable Long id, Model model) {
         Driver driver = driverRepo.findById(id).orElse(null);
-        if (driver == null) {
-            return "driver-detail";
-        }
+        if (driver == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Driver not found");
         DateTimeFormatter dobFmt = DateTimeFormatter.ofPattern("d MMMM yyyy");
         String dobStr = driver.getDateOfBirth() == null
             ? null : driver.getDateOfBirth().format(dobFmt);

@@ -399,10 +399,10 @@ function buildCollider(root) {
 }
 
 /**
- * Where the car sheds vortices: the rear wing tips and the front wing endplates.
- * Found from the geometry so it lines up with each model.
+ * Where the car disturbs the air: the rear wing and front wing tips shed vortices, and each tyre
+ * drags a blunt, turbulent wake. All found from the geometry so it lines up with each model.
  */
-function analyseAero(root, box) {
+function analyseAero(root, box, wheels) {
     const rear = topVertexStats(root);
     let fz = 0, fy = 0, fn = 0;
     sampleVertices(root, v => {
@@ -411,22 +411,30 @@ function analyseAero(root, box) {
     const front = { x: box.min.x + 0.45, y: fn ? fy / fn + 0.04 : 0.15, zTip: fz || 0.9 };
     const vortices = [];
     for (const side of [1, -1]) {
-        vortices.push({ x: rear.x + 0.15, y: rear.y - 0.05, z: side * rear.zTip, spin: side, radius: 0.5, strength: 0.4 });
-        vortices.push({ x: front.x + 0.2, y: front.y, z: side * front.zTip * 0.97, spin: -side, radius: 0.3, strength: 0.3 });
+        // A downforce wing has high pressure on top: air spills outwards over the endplate and
+        // rolls up underneath, so the tip vortex turns "over the top" on both sides.
+        vortices.push({ x: rear.x + 0.1, y: rear.y - 0.08, z: side * (rear.zTip - 0.03), spin: side, radius: 0.34, strength: 0.55, reach: 6 });
+        vortices.push({ x: front.x + 0.15, y: front.y + 0.02, z: side * front.zTip * 0.98, spin: side, radius: 0.2, strength: 0.4, reach: 2.5 });
     }
-    return { rear, front, vortices };
+    const tyres = wheels.map(w => ({ x: w.centre.x, y: w.centre.y, z: w.centre.z, r: w.radius, side: Math.sign(w.centre.z) || 1 }));
+    return { rear, front, vortices, tyres };
 }
 
+const R_FAR = 0.6;      // metres: how far ahead of the bodywork the air starts to move aside
+const SKIN = 0.03;      // minimum gap between a streamline and the surface
+const STEP = 0.03;      // metres per integration step
+
 /**
- * Marches seed points downstream through a hand-built flow model: air is pushed around the body
- * and slides along it, speeds up where it hugs the car, rolls up into tip vortices behind the
- * wings, lifts in the rear-wing upwash and tumbles slowly in the wake. Illustrative, not CFD.
+ * Marches seed points downstream through a hand-built velocity field. Everything here is a
+ * function of position: the body pushes air aside and it slides along the surface, stagnates in
+ * front of blunt faces, speeds up over the top and under the floor, rolls into tip vortices behind
+ * the wings, lifts in the rear-wing and diffuser upwash, and tumbles slowly behind the tyres and
+ * the car. Illustrative, not CFD.
  */
 function traceStreamlines(entry, seeds, keepAll) {
     const { collider, box, aero } = entry;
-    const R = 0.22, SKIN = 0.035, STEP = 0.035;
     const hit = {};
-    const p = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
+    const p = new THREE.Vector3(), v = new THREE.Vector3(), u = new THREE.Vector3(), n = new THREE.Vector3();
     const halfWidth = (box.max.z - box.min.z) / 2;
     const lines = [];
     for (const seed of seeds) {
@@ -435,78 +443,109 @@ function traceStreamlines(entry, seeds, keepAll) {
         const pts = [], speeds = [], turb = [];
         const phase = seed.z * 7.3 + seed.y * 3.1;
         let contact = 0;
-        while (p.x < box.max.x + 3.4 && pts.length < 900) {
-            let speed = 1, t = 0, swirl = 0;
-            const res = collider.closestPointToPoint(p, hit, 0, R);
+        while (p.x < box.max.x + 4 && pts.length < 900) {
+            u.copy(FLOW);
+            let speed = 1, t = 0;
+            const res = collider.closestPointToPoint(p, hit, 0, R_FAR);
             if (res) {
                 n.subVectors(p, res.point);
                 if (n.lengthSq() < 1e-12) n.set(0, 1, 0);
                 n.normalize();
-                const w = 1 - res.distance / R;          // 0 at the edge of influence → 1 at the surface
-                v.addScaledVector(n, 0.12 * w * w);      // gentle turn as the body approaches
-                const into = v.dot(n);
-                if (into < 0) v.addScaledVector(n, -into);   // can't flow into the body: slide along it
+                const w = (1 - res.distance / R_FAR) ** 2;   // 0 at the edge of influence, 1 at the surface
+                u.addScaledVector(n, 1.1 * w);              // the body pushes the air aside, hardest close in
+                const facing = Math.max(0, -n.x);           // a surface that faces the oncoming air
+                speed *= 1 - 0.75 * facing * w;             // stagnates the flow in front of it,
+                speed += 0.5 * w * (1 - facing);            // while air hugging the sides and top speeds up
+                if (res.distance < 0.2) contact++;
                 if (res.distance < SKIN) p.copy(res.point).addScaledVector(n, SKIN);
-                speed += 0.9 * w;
-                contact++;
             }
-            // Wing-tip vortices: a Rankine-style swirl that spins up just behind each tip and decays downstream
+            // Underfloor venturi: air below the car is squeezed and accelerates
+            if (p.y < 0.14 && p.x > box.min.x + 0.9 && p.x < box.max.x - 0.2 && Math.abs(p.z) < halfWidth * 0.45) {
+                speed = Math.max(speed, 1.45);
+            }
+            // Wing-tip vortices: solid-body spin in the core, 1/r outside, spun up over the first 60 cm and fading downstream
             for (const c of aero.vortices) {
-                if (p.x < c.x) continue;
+                const dx = p.x - c.x;
+                if (dx < 0 || dx > c.reach) continue;
                 const dy = p.y - c.y, dz = p.z - c.z;
                 const r = Math.hypot(dy, dz);
-                if (r > c.radius || r < 1e-4) continue;
-                const u = r / c.radius;
-                const s = c.strength * 4 * u * (1 - u) * Math.min(1, (p.x - c.x) / 1.2) * Math.exp(-(p.x - c.x) / 7);
-                v.y += c.spin * (-dz / r) * s;
-                v.z += c.spin * (dy / r) * s;
-                swirl = Math.max(swirl, s);
-                speed += 0.25 * s;
+                if (r > c.radius * 2 || r < 1e-4) continue;
+                const core = r < c.radius ? r / c.radius : c.radius / r;
+                const s = c.strength * core * Math.min(1, dx / 0.6) * Math.exp(-1.5 * dx / c.reach);
+                u.y += c.spin * (-dz / r) * s;
+                u.z += c.spin * (dy / r) * s;
+                t = Math.max(t, 0.35 * s);
+                speed += 0.2 * s;
             }
-            // Rear-wing upwash: air leaving the wing is thrown upwards
-            if (p.x > aero.rear.x - 0.2 && Math.abs(p.z) < aero.rear.zTip && p.y > aero.rear.y - 0.45 && p.y < aero.rear.y + 0.7) {
-                v.y += 0.03 * Math.exp(-(Math.max(0, p.x - aero.rear.x)) / 2.0);
+            // Rear-wing upwash: the whole wake behind the wing is thrown upwards, settling downstream
+            if (p.x > aero.rear.x - 0.15 && Math.abs(p.z) < aero.rear.zTip + 0.1 && p.y > aero.rear.y - 0.5 && p.y < aero.rear.y + 0.5) {
+                u.y += 0.3 * Math.exp(-Math.max(0, p.x - aero.rear.x) / 1.6);
             }
-            // Slow, tumbling air in the wake, plus diffuser upwash near the floor
+            // Diffuser: underfloor air expands upwards as it leaves the back of the car
+            if (p.x > box.max.x - 0.5 && p.y < 0.45 && Math.abs(p.z) < halfWidth * 0.5) {
+                u.y += 0.35 * Math.exp(-Math.max(0, p.x - box.max.x) / 1.2);
+            }
+            // Tyre wakes: a tyre is a blunt body. Slow, turbulent air spills outwards behind it,
+            // and the squirt off the contact patch lifts away from the ground.
+            for (const w of aero.tyres) {
+                const dx = p.x - w.x - w.r * 0.4;
+                if (dx < 0 || dx > 2 || Math.abs(p.z - w.z) > 0.3 || p.y > w.r * 2.1) continue;
+                const behind = dx / 2;
+                speed *= 0.4 + 0.6 * behind;
+                t = Math.max(t, 0.9 * (1 - behind));
+                u.z += w.side * 0.22 * (1 - behind);
+                u.y += 0.18 * (1 - behind) * Math.max(0, 1 - p.y / w.r);
+            }
+            // Body wake: slow, tumbling air behind the car
             if (p.x > box.max.x - 0.3 && Math.abs(p.z) < halfWidth * 0.85 && p.y < box.max.y) {
-                const behind = Math.min(1, (p.x - box.max.x + 0.3) / 2.2);
-                speed *= 0.35 + 0.65 * behind;
-                t = 1 - 0.6 * behind;
-                if (p.y < 0.6) v.y += 0.03 * (1 - behind);
-                v.y += 0.04 * t * Math.sin(p.x * 9 + phase);
-                v.z += 0.04 * t * Math.cos(p.x * 7 + phase * 1.7);
+                const behind = Math.min(1, (p.x - box.max.x + 0.3) / 2.5);
+                speed *= 0.4 + 0.6 * behind;
+                t = Math.max(t, 1 - 0.6 * behind);
             }
-            // Recover towards free stream — slowly while swirling or hugging the body, quickly in clean air
-            v.lerp(FLOW, res ? 0.02 : swirl > 0.02 ? 0.012 : 0.06).normalize();
+            if (t > 0) {
+                u.y += 0.12 * t * Math.sin(p.x * 6.5 + phase);
+                u.z += 0.12 * t * Math.cos(p.x * 5.2 + phase * 1.7);
+            }
+            if (res) {
+                // Air cannot flow into the body: keep only the component that slides along it
+                const into = u.dot(n);
+                if (into < 0) u.addScaledVector(n, -into);
+                if (u.lengthSq() < 1e-6) u.set(0, 1, 0);   // dead-on stagnation point: go over the top
+            }
+            u.normalize();
+            v.lerp(u, 0.45).normalize();   // a little inertia keeps each path smooth
             p.addScaledVector(v, STEP);
             if (p.y < 0.02) { p.y = 0.02; v.y = Math.max(v.y, 0); }
             pts.push(p.x, p.y, p.z);
             speeds.push(speed);
-            turb.push(Math.max(t, swirl * 0.6));
+            turb.push(Math.min(1, t));
         }
         if (keepAll || contact > 6) lines.push({ pts, speeds, turb });
     }
     return lines;
 }
 
-/** A horizontal row of smoke sources at a chosen height, like a tunnel's smoke rake. */
+const RAKE_X = INLET_X + 0.3;   // the nozzle tips: smoke starts here
+const RAKE_NOZZLES = 15;
+
+/** A horizontal row of smoke sources at a chosen height, one per nozzle on the rake. */
 function rakeSeeds(box, height) {
-    const half = (box.max.z - box.min.z) / 2 + 0.25, n = 44;
-    return Array.from({ length: n }, (_, i) => ({ x: INLET_X + 0.3, y: height, z: -half + 2 * half * i / (n - 1) }));
+    const half = (box.max.z - box.min.z) / 2 + 0.15, n = RAKE_NOZZLES;
+    return Array.from({ length: n }, (_, i) => ({ x: RAKE_X, y: height, z: -half + 2 * half * i / (n - 1) }));
 }
 
 /** A grid of sources covering the whole frontal area, for the full flow field. */
 function fieldSeeds(box) {
     const half = (box.max.z - box.min.z) / 2 + 0.1, rows = 11, cols = 17, out = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        out.push({ x: INLET_X + 0.3, y: 0.04 + (box.max.y + 0.1) * r / (rows - 1), z: -half + 2 * half * c / (cols - 1) });
+        out.push({ x: RAKE_X, y: 0.04 + (box.max.y + 0.1) * r / (rows - 1), z: -half + 2 * half * c / (cols - 1) });
     }
     return out;
 }
 
 function ensureAero(entry) {
     if (!entry.collider) entry.collider = buildCollider(entry.root);
-    if (!entry.aero) entry.aero = analyseAero(entry.root, entry.box);
+    if (!entry.aero) entry.aero = analyseAero(entry.root, entry.box, entry.wheels);
 }
 
 function rakeLinesAt(entry, height) {
@@ -520,27 +559,82 @@ function fieldLinesOf(entry) {
     return entry.fieldLines;
 }
 
-// ---------- Smoke particles flowing along the streamlines ----------
+// ---------- The smoke rake itself: a bar of nozzles on two stands, raised to the chosen height ----------
+const rakeRig = new THREE.Group();
+rakeRig.visible = false;
+tunnel.add(rakeRig);
+const rakeMaterial = new THREE.MeshStandardMaterial({ color: 0xa8adb8, roughness: 0.4, metalness: 0.85 });
+
+function buildRakeRig(box, height) {
+    rakeRig.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+    rakeRig.clear();
+    const half = (box.max.z - box.min.z) / 2 + 0.15;
+    const barX = RAKE_X - 0.09;
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2 * half + 0.12, 12), rakeMaterial);
+    bar.rotation.x = Math.PI / 2;
+    bar.position.set(barX, height, 0);
+    rakeRig.add(bar);
+    const nozzle = new THREE.CylinderGeometry(0.007, 0.007, 0.1, 8);
+    for (let i = 0; i < RAKE_NOZZLES; i++) {
+        const m = new THREE.Mesh(nozzle, rakeMaterial);
+        m.rotation.z = Math.PI / 2;
+        m.position.set(RAKE_X - 0.045, height, -half + 2 * half * i / (RAKE_NOZZLES - 1));
+        rakeRig.add(m);
+    }
+    for (const z of [-half - 0.06, half + 0.06]) {
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, height, 10), rakeMaterial);
+        stand.position.set(barX, height / 2, z);
+        rakeRig.add(stand);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.12), rakeMaterial);
+        foot.position.set(barX, 0.01, z);
+        rakeRig.add(foot);
+    }
+    rakeRig.traverse(o => { if (o.isMesh) o.castShadow = true; });
+}
+
+// ---------- Smoke: filaments of particles that drift along the streamlines and diffuse ----------
 const smokeSprite = canvasTexture(64, 64, (ctx, w, h) => {
     const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.4, 'rgba(255,255,255,0.55)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.6)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.15)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 });
-const particleMaterial = new THREE.PointsMaterial({
-    map: smokeSprite, size: 0.075, sizeAttenuation: true, vertexColors: true,
-    transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending,
+// Per-particle size and alpha need a small custom points shader
+const smokeMaterial = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: smokeSprite }, uScale: { value: 600 } },
+    vertexShader: `
+        uniform float uScale;
+        attribute float aSize;
+        attribute float aAlpha;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+            vColor = color;
+            vAlpha = aAlpha;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * uScale / -mv.z;
+            gl_Position = projectionMatrix * mv;
+        }`,
+    fragmentShader: `
+        uniform sampler2D uMap;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+            float a = texture2D(uMap, gl_PointCoord).a * vAlpha;
+            if (a < 0.004) discard;
+            gl_FragColor = vec4(vColor, a);
+            #include <colorspace_fragment>
+        }`,
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
 });
-const trailMaterial = new THREE.LineBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending,
-});
+const SMOKE_WHITE = new THREE.Color(0.93, 0.95, 1.0);
 
 class FlowParticles {
     constructor(lines) {
-        const SPACING = 0.09;
-        const colour = new THREE.Color();
+        const SPACING = 0.022;
         this.lines = lines.map(l => {
             const pts = Float32Array.from(l.pts);
             const n = pts.length / 3;
@@ -548,7 +642,12 @@ class FlowParticles {
             for (let i = 1; i < n; i++) {
                 cum[i] = cum[i - 1] + Math.hypot(pts[i * 3] - pts[i * 3 - 3], pts[i * 3 + 1] - pts[i * 3 - 2], pts[i * 3 + 2] - pts[i * 3 - 1]);
             }
-            return { pts, speeds: l.speeds, turb: l.turb, cum, len: cum[n - 1] };
+            // Each filament wanders gently about its streamline at its own random frequencies
+            const w = Array.from({ length: 6 }, () => Math.random());
+            return {
+                pts, speeds: l.speeds, turb: l.turb, cum, len: cum[n - 1],
+                f: [1.2 + 2 * w[0], 1.2 + 2 * w[1], 1.2 + 2 * w[2]], ph: [w[3] * 6.28, w[4] * 6.28, w[5] * 6.28],
+            };
         });
         let count = 0;
         for (const l of this.lines) count += Math.max(2, Math.floor(l.len / SPACING));
@@ -556,68 +655,74 @@ class FlowParticles {
         this.line = new Int32Array(count);
         this.s = new Float32Array(count);
         this.seg = new Int32Array(count);
+        // Each particle keeps its own fixed offset from the streamline, scaled by how far the smoke has spread
+        this.off = new Float32Array(count * 3);
         let k = 0;
         this.lines.forEach((l, li) => {
             const m = Math.max(2, Math.floor(l.len / SPACING));
             for (let j = 0; j < m; j++, k++) {
                 this.line[k] = li;
                 this.s[k] = (j + Math.random()) / m * l.len;
+                // Random direction, biased towards the centre of the filament
+                const a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1), r = Math.random() ** 1.5;
+                this.off[k * 3] = r * Math.sin(b) * Math.cos(a);
+                this.off[k * 3 + 1] = r * Math.sin(b) * Math.sin(a);
+                this.off[k * 3 + 2] = r * Math.cos(b);
             }
         });
         const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage));
-        geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage));
-        this.points = new THREE.Points(geometry, particleMaterial);
+        const dyn = (arr, size) => new THREE.BufferAttribute(arr, size).setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute('position', dyn(new Float32Array(count * 3), 3));
+        geometry.setAttribute('color', dyn(new Float32Array(count * 3), 3));
+        geometry.setAttribute('aSize', dyn(new Float32Array(count), 1));
+        geometry.setAttribute('aAlpha', dyn(new Float32Array(count), 1));
+        this.points = new THREE.Points(geometry, smokeMaterial);
         this.points.frustumCulled = false;
-
-        // Faint continuous trails under the particles, all in one draw call
-        const seg = [], segColour = [];
-        for (const l of this.lines) {
-            const n = l.pts.length / 3;
-            for (let i = 0; i < n - 1; i++) {
-                seg.push(l.pts[i * 3], l.pts[i * 3 + 1], l.pts[i * 3 + 2], l.pts[i * 3 + 3], l.pts[i * 3 + 4], l.pts[i * 3 + 5]);
-                speedColour(l.speeds[i], colour);
-                segColour.push(colour.r, colour.g, colour.b, colour.r, colour.g, colour.b);
-            }
-        }
-        const trailGeometry = new THREE.BufferGeometry();
-        trailGeometry.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-        trailGeometry.setAttribute('color', new THREE.Float32BufferAttribute(segColour, 3));
-        this.trails = new THREE.LineSegments(trailGeometry, trailMaterial);
         this.group = new THREE.Group();
-        this.group.add(this.trails, this.points);
+        this.group.add(this.points);
     }
 
     /** Advance every particle along its streamline; wind is the speed relative to REFERENCE_KMH. */
-    update(dt, wind) {
-        const pos = this.points.geometry.attributes.position.array;
-        const col = this.points.geometry.attributes.color.array;
+    update(dt, wind, colourBySpeed) {
+        const attrs = this.points.geometry.attributes;
+        const pos = attrs.position.array, col = attrs.color.array, size = attrs.aSize.array, alpha = attrs.aAlpha.array;
         const rate = 2.4 * wind * dt;
         const colour = this._colour || (this._colour = new THREE.Color());
         for (let k = 0; k < this.count; k++) {
             const l = this.lines[this.line[k]];
             let seg = this.seg[k];
-            const speed = l.speeds[seg];
+            const speed = l.speeds[seg], turb = l.turb[seg];
             let s = this.s[k] + rate * speed;
             if (s >= l.len) { s -= l.len; seg = 0; }
             while (seg < l.cum.length - 2 && l.cum[seg + 1] < s) seg++;
             this.s[k] = s;
             this.seg[k] = seg;
             const t = (s - l.cum[seg]) / Math.max(1e-6, l.cum[seg + 1] - l.cum[seg]);
-            const i0 = seg * 3, jitter = l.turb[seg] * 0.05;
+            // Smoke spreads slowly in clean air (a smooth wander of the whole filament) and
+            // quickly once it has been churned up (each particle scattered on its own)
+            const wander = 0.004 + 0.0025 * s, scatter = 0.008 + 0.05 * turb;
+            const spread = wander + scatter;
+            const i0 = seg * 3;
             for (let a = 0; a < 3; a++) {
-                pos[k * 3 + a] = l.pts[i0 + a] + (l.pts[i0 + 3 + a] - l.pts[i0 + a]) * t + (jitter ? (Math.random() - 0.5) * jitter : 0);
+                const drift = Math.sin(l.f[a] * s + l.ph[a]) * Math.sin(l.f[(a + 1) % 3] * s * 0.6 + l.ph[(a + 2) % 3]);
+                pos[k * 3 + a] = l.pts[i0 + a] + (l.pts[i0 + 3 + a] - l.pts[i0 + a]) * t
+                    + drift * wander + this.off[k * 3 + a] * scatter;
             }
-            speedColour(speed, colour);
+            size[k] = 0.04 + 1.8 * spread;
+            // Thinner as it spreads; fade in at the nozzle and out before the filament restarts
+            alpha[k] = 0.5 * (0.035 / (0.035 + spread)) * Math.min(1, s / 0.3, (l.len - s) / 0.8);
+            if (colourBySpeed) speedColour(speed, colour).lerp(SMOKE_WHITE, 0.15);
+            else colour.copy(SMOKE_WHITE);
             col[k * 3] = colour.r; col[k * 3 + 1] = colour.g; col[k * 3 + 2] = colour.b;
         }
-        this.points.geometry.attributes.position.needsUpdate = true;
-        this.points.geometry.attributes.color.needsUpdate = true;
+        attrs.position.needsUpdate = true;
+        attrs.color.needsUpdate = true;
+        attrs.aSize.needsUpdate = true;
+        attrs.aAlpha.needsUpdate = true;
     }
 
     dispose() {
         this.points.geometry.dispose();
-        this.trails.geometry.dispose();
     }
 }
 
@@ -792,7 +897,7 @@ async function prepareSprites() {
 
 // ---------- State & UI ----------
 const state = {
-    airflow: false, pressure: false, spin: true, wind: REFERENCE_KMH, rake: 0.35, fullField: false,
+    airflow: false, pressure: false, spin: true, wind: REFERENCE_KMH, rake: 0.35, fullField: false, speedColour: false,
     xray: false, cut: false, cutAxis: 'side', cutDepth: 0.5,
 };
 const carList = document.getElementById('carList');
@@ -841,6 +946,7 @@ raceBtn.addEventListener('click', e => {
 const windInput = document.getElementById('windSpeed');
 const rakeInput = document.getElementById('rakeHeight');
 const fullFieldInput = document.getElementById('fullField');
+const speedColourInput = document.getElementById('speedColour');
 
 function renderCarList() {
     carList.innerHTML = CARS.map(car => `
@@ -880,6 +986,10 @@ fullFieldInput.addEventListener('change', () => {
     state.fullField = fullFieldInput.checked;
     applyState();
 });
+speedColourInput.addEventListener('change', () => {
+    state.speedColour = speedColourInput.checked;
+    applyState();
+});
 
 /** Rebuild the particle system for the current car from the rake (and the full field if asked). */
 function rebuildFlow() {
@@ -895,6 +1005,7 @@ function rebuildFlow() {
     if (state.fullField) lines.push(...fieldLinesOf(entry));
     entry.flow = new FlowParticles(lines);
     scene.add(entry.flow.group);
+    buildRakeRig(entry.box, state.rake);
 }
 
 function applyState() {
@@ -904,6 +1015,8 @@ function applyState() {
     panel.hidden = !aero;
     panel.querySelectorAll('[data-for="airflow"]').forEach(el => { el.hidden = !state.airflow; });
     panel.querySelector('[data-legend="pressure"]').hidden = !state.pressure;
+    panel.querySelector('[data-legend="speed"]').hidden = !(state.airflow && state.speedColour);
+    rakeRig.visible = state.airflow;
     cutPanel.hidden = !state.cut;
     if (!current) return;
     const entry = cache.get(current.id);
@@ -973,6 +1086,8 @@ function resize() {
     renderer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    // World-space smoke sizes to pixels: viewport height in device pixels over the visible height at distance 1
+    smokeMaterial.uniforms.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
 }
 new ResizeObserver(resize).observe(viewport);
 resize();
@@ -983,7 +1098,7 @@ renderer.setAnimationLoop(() => {
     const wind = state.wind / REFERENCE_KMH;
     if (tunnel.visible) beltTexture.offset.x -= dt * wind * 0.53;   // belt runs at the same visual speed as the air
     const entry = current && cache.get(current.id);
-    if (entry && entry.flow) entry.flow.update(dt, wind);
+    if (entry && entry.flow) entry.flow.update(dt, wind, state.speedColour);
     // Wheels roll with the belt: the contact patch moves downstream, so the top turns towards the nose
     if (entry && tunnel.visible) for (const w of entry.wheels) w.pivot.rotation.z += 2.4 * wind / w.radius * dt;
     controls.update();

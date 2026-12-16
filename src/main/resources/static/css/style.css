@@ -2463,3 +2463,138 @@ table tbody tr td:first-child {
         gap: 1rem;
     }
 }
+
+/* ===== Navbar: small screens ===== */
+@media (max-width: 1000px) {
+    .navbar .container {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        padding: 0 1rem;
+    }
+    .navbar ul {
+        width: 100%;
+        gap: 1.25rem;
+        overflow-x: auto;
+        white-space: nowrap;
+        padding: 0.25rem 0 0.35rem;
+    }
+    .navbar ul li a {
+        font-size: 0.8rem;
+    }
+}
+
+/* ===== Error page ===== */
+.error-page {
+    margin: 4rem auto;
+    max-width: 640px;
+    text-align: center;
+    padding: 3rem 2rem;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+}
+.error-page::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--red);
+}
+.error-flag {
+    display: block;
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+.error-code {
+    display: block;
+    font-size: 5rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--red);
+    letter-spacing: -0.04em;
+}
+.error-page h2 {
+    font-size: 2rem;
+    font-weight: 900;
+    margin: 0.5rem 0 0.75rem;
+}
+.error-msg {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    line-height: 1.5;
+}
+.error-path {
+    margin-top: 0.75rem;
+}
+.error-path code {
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.2rem 0.5rem;
+}
+.error-page .hero-actions {
+    justify-content: center;
+    margin-top: 2rem;
+}
+
+/* ===== Footer ===== */
+.site-footer {
+    margin-top: 4rem;
+    border-top: 1px solid var(--border);
+    background: var(--black);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+.site-footer .container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding: 1.5rem 2rem;
+}
+.site-footer .footer-brand {
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+}
+.site-footer .footer-brand span {
+    color: var(--red);
+}
+.site-footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    list-style: none;
+}
+.site-footer ul a {
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    transition: color 0.2s;
+}
+.site-footer ul a:hover {
+    color: white;
+}
+.site-footer .footer-note {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+}
+
+/* Keep the footer at the bottom of short pages (error page, not-found states) */
+body:has(> .site-footer) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+body:has(> .site-footer) > .container {
+    flex: 1 0 auto;
+    width: 100%;
+}

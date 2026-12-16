@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css?v=12">
+    <link rel="stylesheet" href="/css/style.css?v=14">
     <link rel="stylesheet" href="/css/garage.css">
     <script type="importmap">
     {
@@ -41,6 +41,8 @@
                 <li><a href="/race">Race</a></li>
                 <li><a href="/news">News</a></li>
                 <li><a href="/videos">Videos</a></li>
+                <li><a href="/season">Season</a></li>
+                <li><a href="/predict">Predict</a></li>
             </ul>
         </div>
     </nav>
@@ -109,7 +111,10 @@
             <label class="tunnel-check" data-for="airflow">
                 <input type="checkbox" id="fullField"> Show full flow field
             </label>
-            <div class="legend-row" data-for="airflow">
+            <label class="tunnel-check" data-for="airflow">
+                <input type="checkbox" id="speedColour"> Colour smoke by air speed
+            </label>
+            <div class="legend-row" data-legend="speed">
                 <span class="legend-title">Air speed</span>
                 <span class="legend-bar"></span>
                 <span class="legend-ends"><span>Slow</span><span>Fast</span></span>
