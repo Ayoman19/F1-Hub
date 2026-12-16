@@ -37,3 +37,5 @@ build/
 deps.txt
 test_output.txt
 .claude/settings.local.json
+local-host.log
+tunnel.log
