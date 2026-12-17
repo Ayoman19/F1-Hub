@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css?v=14">
     <link rel="stylesheet" href="/css/race.css?v=14">
+    <link rel="stylesheet" href="/css/mobile.css?v=1" media="(pointer: coarse)">
+    <link rel="stylesheet" href="/css/race-mobile.css?v=1" media="(pointer: coarse)">
 </head>
 <body class="race-page">
     <nav class="navbar">
@@ -66,6 +68,8 @@
                     <div id="bcChips" class="bc-chips"></div>
                     <button type="button" id="bcStandBtn" title="Live championship standings">🏆</button>
                     <span class="bc-speed"><button type="button" data-speed="1" class="on">1x</button><button type="button" data-speed="2">2x</button><button type="button" data-speed="4">4x</button></span>
+                    <button type="button" id="bcPauseBtn" class="bc-touch" aria-label="Pause" hidden>❚❚</button>
+                    <button type="button" id="bcFull" class="bc-touch" aria-label="Full screen" hidden>⛶</button>
                 </div>
             </div>
             <div id="dnfPanel" class="dnf-panel" hidden>
@@ -121,12 +125,19 @@
             </div>
             <canvas id="minimap" class="minimap" width="240" height="170"></canvas>
             <div id="touch" class="touch-controls" hidden>
-                <div class="tc-steer">
+                <div class="tc-steer tc-zone">
                     <button type="button" data-key="arrowleft" aria-label="Steer left">◀</button>
                     <button type="button" data-key="arrowright" aria-label="Steer right">▶</button>
                 </div>
-                <button type="button" class="tc-pause" data-pause aria-label="Pause">❚❚</button>
-                <div class="tc-pedals">
+                <div class="tc-actions">
+                    <button type="button" class="tc-pause" data-cmd="Escape" aria-label="Pause">❚❚</button>
+                    <button type="button" data-cmd="c" aria-label="Camera">🎥</button>
+                    <button type="button" data-cmd="r" hidden>↺ Reset</button>
+                    <button type="button" data-cmd="q" hidden>END</button>
+                    <button type="button" class="tc-box" data-cmd="p" hidden>BOX</button>
+                    <span class="tc-tyres" hidden><button type="button" data-cmd="1" style="--c:#ff3b3b">S</button><button type="button" data-cmd="2" style="--c:#ffd12e">M</button><button type="button" data-cmd="3" style="--c:#f2f2f2">H</button></span>
+                </div>
+                <div class="tc-pedals tc-zone">
                     <button type="button" class="tc-brake" data-key="arrowdown">BRAKE</button>
                     <button type="button" class="tc-gas" data-key="arrowup">GAS</button>
                 </div>
@@ -178,7 +189,7 @@
                             <label><span>Grid</span><select id="orderSel"><option value="shuffle">Shuffled</option><option value="quali">Qualifying</option><option value="champ">Championship order</option></select></label>
                             <label id="gridLabel"><span>You start</span><select id="gridSel"><option value="back">Back of the grid</option><option value="mid">Middle</option><option value="random">Random</option><option value="pole">Pole</option></select></label>
                             <label id="tyreLabel"><span>Start tyre</span><select id="tyreSel"><option value="S">Soft</option><option value="M">Medium</option><option value="H">Hard</option></select></label>
-                            <p class="aid-note race-note">8+ laps: tyres wear, so you'll need a stop. <kbd>P</kbd> calls you in. A big crash brings out the safety car; a massacre, the red flag.</p>
+                            <p class="aid-note race-note" data-touch-text="8+ laps: tyres wear, so you'll need a stop: tap BOX to come in. A big crash brings out the safety car; a massacre, the red flag.">8+ laps: tyres wear, so you'll need a stop. <kbd>P</kbd> calls you in. A big crash brings out the safety car; a massacre, the red flag.</p>
                             <div class="driver-head">
                                 <span>Opponents · <strong id="oppCount">5</strong></span>
                                 <span class="driver-quick">
@@ -188,6 +199,13 @@
                                 </span>
                             </div>
                             <div id="driverPick" class="driver-pick"></div>
+                        </div>
+                        <div id="steerOpt" hidden>
+                            <h2>Steering</h2>
+                            <div class="seg" id="steerSeg" role="group" aria-label="Steering">
+                                <button type="button" data-steer="buttons" aria-selected="true">◀ ▶ Buttons</button>
+                                <button type="button" data-steer="tilt" aria-selected="false">📱 Tilt the phone</button>
+                            </div>
                         </div>
                         <h2>Driving aids</h2>
                         <p class="aid-note">The 300 / 200 / 100 m boards before big braking zones are always on.</p>
@@ -297,6 +315,7 @@
         </p>
     </main>
 
-    <script type="module" src="/js/race.js?v=30"></script>
+    <script src="/js/mobile.js?v=1" defer></script>
+    <script type="module" src="/js/race.js?v=31"></script>
 </body>
 </html>

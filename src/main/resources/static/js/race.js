@@ -75,6 +75,7 @@ const canvas = $('track'), ctx = canvas.getContext('2d');
 const minimap = $('minimap'), mctx = minimap.getContext('2d');
 const hud = $('hud'), menu = $('menu'), builderPanel = $('builder');
 const params = new URLSearchParams(location.search);
+const TOUCH = matchMedia('(pointer: coarse)').matches;      // a phone or a tablet: on-screen controls, a compact HUD
 
 // ---------- Helpers ----------
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -2531,7 +2532,7 @@ function setupQuali(player, ais) {
     player.v = 0.6 * speedProfile(track, player.spec, 0.9)[indexAt(track, wrapS(track, s0))];
     player.tyre = 'S';
     state.phase = 'quali';
-    setStatus(`Qualifying: ${state.quali.laps} flying laps, track limits on. Q ends the session`);
+    setStatus(`Qualifying: ${state.quali.laps} flying laps, track limits on. ${TOUCH ? 'END finishes the session' : 'Q ends the session'}`);
 }
 
 function endQuali() {
@@ -3452,8 +3453,9 @@ function render(track, now) {
 
 /** Picture in picture (the broadcast's mini player): a small window following one car, top right. */
 function drawPip(track, now) {
-    const p = state.pip, w = clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
-    const c = p.car || p, x0 = W - w - 16, y0 = 16, z = p.z || 5.5;   // (a car, or a spot with its own zoom)
+    // (on a phone: smaller, tucked into the corner race-mobile.css keeps clear for it)
+    const p = state.pip, w = TOUCH ? clamp(W * (W > H ? 0.27 : 0.46), 130, 300) : clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
+    const c = p.car || p, x0 = W - w - (TOUCH ? 8 : 16), y0 = TOUCH ? (W > H ? 8 : 84) : 16, z = p.z || 5.5;   // (a car, or a spot with its own zoom)
     const vr = Math.hypot(w, h) / 2 / z;
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.clip();
@@ -3471,7 +3473,8 @@ function drawPip(track, now) {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.stroke();
     ctx.font = '900 13px "Titillium Web", sans-serif'; ctx.textBaseline = 'middle';
-    const label = state.pip.label.toUpperCase();
+    let label = state.pip.label.toUpperCase();
+    if (TOUCH) while (label.length > 4 && ctx.measureText(label).width > w - 34) label = label.slice(0, -2) + '…';
     ctx.fillStyle = '#e10600'; ctx.fillRect(x0 + 10, y0 + 10, ctx.measureText(label).width + 14, 22);
     ctx.fillStyle = '#fff';
     ctx.fillText(label, x0 + 17, y0 + 21);
@@ -3678,6 +3681,14 @@ function updateTower(now) {
 window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     keys.add(e.key.toLowerCase());
+    command(e.key, e.repeat);
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+});
+window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+/** One key press, from the keyboard or a touch button standing in for it (holding the pedals and the wheel is readInput's). */
+function command(key, repeat = false) {
+    const e = { key, repeat };
     if (e.key === 'Escape') toggleMenu();
     if (state.watchCar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) watchRace(e.key === 'ArrowLeft' ? -1 : 1);
     if (e.key.toLowerCase() === 'r' && !e.repeat && state.track && state.driving && timed()) {
@@ -3707,7 +3718,7 @@ window.addEventListener('keydown', e => {
         me.boxPlan = !me.boxPlan;
         if (me.boxPlan) {
             me.boxFit = state.tyreWear ? pickCompound(state.laps - (me.laps + me.p.s / state.track.L)) : me.tyre;
-            setStatus(`📻 Box, box! ${COMPOUNDS[me.boxFit].name}s ready${state.tyreWear ? ' (1/2/3 to change)' : ''}`);
+            setStatus(`📻 Box, box! ${COMPOUNDS[me.boxFit].name}s ready${state.tyreWear ? (TOUCH ? ' (S/M/H to change)' : ' (1/2/3 to change)') : ''}`);
         } else setStatus('📻 Stay out, stay out');
     }
     if (['1', '2', '3'].includes(e.key) && state.player && state.player.boxPlan && state.tyreWear) {
@@ -3717,23 +3728,108 @@ window.addEventListener('keydown', e => {
     if (e.key.toLowerCase() === 'q' && !e.repeat && state.driving && state.phase === 'quali') endQuali();
     if (e.key === '+' || e.key === '=') baseZoom = clamp(baseZoom * 1.15, 4, 18);
     if (e.key === '-') baseZoom = clamp(baseZoom / 1.15, 4, 18);
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
-});
-window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+}
 
-// Touch controls for phones and tablets: each pad holds its key down while a finger is on it
+// ---------- Touch: phones and tablets (a mouse-and-keyboard screen never sees any of this) ----------
 const touchUI = $('touch');
-if (touchUI && matchMedia('(pointer: coarse)').matches) {
+const tilt = { on: false, steer: 0, live: false };     // tilt-to-steer: the phone is the wheel
+if (TOUCH) setupTouch();
+
+function setupTouch() {
     touchUI.hidden = false;
     document.body.classList.add('has-touch');
-    touchUI.querySelectorAll('[data-key]').forEach(b => {
-        const k = b.dataset.key;
-        const down = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); keys.add(k); b.classList.add('held'); };
-        const up = () => { keys.delete(k); b.classList.remove('held'); };
-        b.addEventListener('pointerdown', down);
-        for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
+    // The wheel and the pedals: a pad holds its key while a finger is on it, and a finger can slide
+    // from one pad to its neighbour (left to right, brake to gas) without lifting
+    for (const zone of touchUI.querySelectorAll('.tc-zone')) {
+        const pads = [...zone.querySelectorAll('[data-key]')], fingers = new Map();
+        const nearest = (x, y) => {
+            let best = null, bd = Infinity;
+            for (const b of pads) {
+                const r = b.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+                if (d < bd) { bd = d; best = b; }
+            }
+            return best;
+        };
+        const sync = () => {
+            const on = new Set(fingers.values());
+            for (const b of pads) { b.classList.toggle('held', on.has(b)); if (on.has(b)) keys.add(b.dataset.key); else keys.delete(b.dataset.key); }
+        };
+        zone.addEventListener('pointerdown', e => { if (!e.target.closest('[data-key]')) return; e.preventDefault(); fingers.set(e.pointerId, nearest(e.clientX, e.clientY)); sync(); });
+        zone.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, nearest(e.clientX, e.clientY)); sync(); } });
+        for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, e => { if (fingers.delete(e.pointerId)) sync(); });
+    }
+    // The other keys as buttons: menu, reset (or a push back on in a race), box, tyres, end qualifying, camera
+    touchUI.addEventListener('click', e => {
+        const b = e.target.closest('[data-cmd]');
+        if (!b) return;
+        command(b.dataset.cmd);
+        if (b.dataset.cmd === 'c') setStatus(rotateCam ? 'Camera: turns with the car' : 'Camera: north up');
     });
-    touchUI.querySelector('[data-pause]')?.addEventListener('click', () => toggleMenu());
+    touchUI.addEventListener('contextmenu', e => e.preventDefault());
+    // Two fingers on the track: zoom
+    const pts = new Map();
+    let pinch = null;
+    const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+    canvas.addEventListener('pointerdown', e => { if (state.building) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) pinch = { d: spread(), z: baseZoom }; });
+    canvas.addEventListener('pointermove', e => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pinch && pts.size === 2) baseZoom = clamp(pinch.z * spread() / pinch.d, 4, 18);
+    });
+    for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; });
+    // Full screen when the lights go out: no browser bars in the way (where the phone allows it; not iPhone Safari)
+    const full = () => { if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
+    for (const id of ['driveBtn', 'againBtn']) $(id).addEventListener('click', full);
+    if (document.fullscreenEnabled) {
+        const fs = $('bcFull');
+        fs.hidden = false;
+        fs.addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : full());
+    }
+    $('bcPauseBtn').hidden = false;
+    $('bcPauseBtn').addEventListener('click', () => toggleMenu());
+    for (const el of document.querySelectorAll('[data-touch-text]')) el.textContent = el.dataset.touchText;
+    // Steering: the buttons, or tilt the phone like a wheel
+    const seg = $('steerSeg');
+    $('steerOpt').hidden = false;
+    let probe = null;
+    const setSteer = async mode => {
+        const ask = window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission;      // iOS asks first
+        if (mode === 'tilt' && ask) { try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') mode = 'buttons'; } catch { mode = 'buttons'; } }
+        tilt.on = mode === 'tilt';
+        touchUI.classList.toggle('tilt', tilt.on);
+        seg.querySelectorAll('[data-steer]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.steer === mode)));
+        writeJSON('f1hub.steer', mode);
+        clearTimeout(probe);
+        if (tilt.on && !tilt.live) probe = setTimeout(() => { if (!tilt.live) { setSteer('buttons'); $('menuHint').textContent = 'No tilt sensor on this device: steering with the buttons'; } }, 1500);
+    };
+    seg.addEventListener('click', e => { const b = e.target.closest('[data-steer]'); if (b) setSteer(b.dataset.steer); });
+    window.addEventListener('deviceorientation', e => {
+        if (e.beta == null || e.gamma == null) return;
+        tilt.live = true;
+        // Which way is up, in the plane of the screen: how far the screen leans off level is the steering angle
+        const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, a = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * Math.PI / 180;
+        const ux = -Math.sin(g) * Math.cos(b), uy = Math.sin(b);
+        const roll = Math.asin(clamp(ux * Math.cos(a) - uy * Math.sin(a), -1, 1)) * 180 / Math.PI;
+        tilt.steer = Math.abs(roll) < 2 ? 0 : clamp((roll - Math.sign(roll) * 2) / 20, -1, 1);   // full lock at 22°
+    });
+    if (readJSON('f1hub.steer', 'buttons') === 'tilt' && !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission)) setSteer('tilt');
+}
+
+/** Touch buttons that only make sense some of the time, and the page chrome out of the way while driving. */
+function syncTouch() {
+    const me = state.player, live = state.driving && me && !me.spectator;
+    const racing = live && state.mode === 'race' && state.phase === 'running' && !me.retired && !me.finished;
+    const show = (sel, on) => { const el = touchUI.querySelector(sel); if (el.hidden === on) el.hidden = !on; };
+    show('[data-cmd="r"]', !!live && (timed() || racing));
+    show('[data-cmd="p"]', racing && !me.pit && !!state.track.pitLane);
+    show('.tc-tyres', racing && !!me.boxPlan && state.tyreWear);
+    show('[data-cmd="q"]', !!live && state.phase === 'quali');
+    if (me) {
+        touchUI.querySelector('[data-cmd="p"]').classList.toggle('on', !!me.boxPlan);
+        for (const t of touchUI.querySelectorAll('.tc-tyres [data-cmd]')) t.classList.toggle('on', 'SMH'[+t.dataset.cmd - 1] === me.boxFit);
+    }
+    touchUI.classList.toggle('off', !live || !!state.watchCar || !!state.spectate || !!(me && (me.retired || me.finished)));
+    document.body.classList.toggle('playing', !hud.hidden && menu.hidden && $('results').hidden && !state.building);
 }
 window.addEventListener('blur', () => keys.clear());
 canvas.addEventListener('wheel', e => { if (!state.building) { baseZoom = clamp(baseZoom * (e.deltaY < 0 ? 1.1 : 0.9), 4, 18); e.preventDefault(); } }, { passive: false });
@@ -3744,7 +3840,7 @@ function readInput(dt) {
     input.throttle = !locked && (keys.has('w') || keys.has('arrowup')) ? 1 : 0;
     input.brake = !locked && (keys.has('s') || keys.has('arrowdown')) ? 1 : 0;
     const left = keys.has('a') || keys.has('arrowleft'), right = keys.has('d') || keys.has('arrowright');
-    const target = left && !right ? 1 : right && !left ? -1 : 0;
+    const target = tilt.on ? tilt.steer : left && !right ? 1 : right && !left ? -1 : 0;
     // Letting go self-centres quicker than turning in, like a real wheel springing back
     const rate = (target === 0 || Math.sign(target) !== Math.sign(input.steer) ? 1.6 : 1) * STEER_RATE * dt;
     input.steer += clamp(target - input.steer, -rate, rate);
@@ -4063,6 +4159,7 @@ function tick(dt, now, hud = true) {
 }
 
 function frame(now) {
+    if (TOUCH) syncTouch();
     now += timeWarp;
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;

@@ -1,0 +1,121 @@
+/* ===== Phones and tablets =====
+   Linked on every page with media="(pointer: coarse)", so a mouse-and-keyboard screen never applies any of it:
+   the desktop layout is style.css (and each page's own styles), untouched. js/mobile.js adds the menu button. */
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: rgba(225, 6, 0, 0.18); }
+a, button, select, input, label, summary, .clickable { touch-action: manipulation; }
+input:not([type="range"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: max(16px, 1em); }   /* iOS zooms in on anything smaller */
+
+/* ----- Top nav: a menu button instead of a strip of links that scrolls sideways ----- */
+.nav-toggle { display: none; }
+@media (max-width: 1000px) {
+    .navbar { padding: 0.45rem 0; }
+    .navbar .container { flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 0 1rem; }
+    .navbar .brand { font-size: 1.15rem; gap: 0.6rem; min-height: 44px; }
+    .navbar .brand .logo { width: 34px; height: 34px; }
+    .nav-toggle {
+        display: grid; place-content: center; gap: 5px; width: 44px; height: 44px; flex-shrink: 0;
+        background: transparent; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 10px; cursor: pointer;
+    }
+    .nav-toggle span { display: block; width: 20px; height: 2px; border-radius: 1px; background: #fff; transition: transform 0.2s, opacity 0.2s; }
+    .navbar.open .nav-toggle { border-color: var(--red); }
+    .navbar.open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .navbar.open .nav-toggle span:nth-child(2) { opacity: 0; }
+    .navbar.open .nav-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .navbar:has(.nav-toggle) ul { display: none; }
+    .navbar.open ul {
+        display: flex; flex-direction: column; gap: 0;
+        position: absolute; top: 100%; left: 0; right: 0; margin-top: 3px;
+        width: auto; padding: 0.35rem 0 0.6rem; white-space: normal;
+        max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain;
+        background: var(--black); border-bottom: 3px solid var(--red); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    .navbar ul li a { display: flex; align-items: center; min-height: 48px; padding: 0 1.5rem; font-size: 0.95rem; color: rgba(255, 255, 255, 0.75); }
+    .navbar ul li a.active { color: #fff; background: rgba(225, 6, 0, 0.12); box-shadow: inset 3px 0 0 var(--red); }
+    .navbar ul li a:hover::after, .navbar ul li a.active::after { display: none; }
+}
+/* Landscape phone: two columns of links so the menu fits the short screen */
+@media (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+    .navbar.open ul { display: grid; grid-template-columns: 1fr 1fr; }
+    .navbar ul li a { min-height: 44px; }
+}
+
+/* ----- Footer: links big enough to hit ----- */
+@media (max-width: 1000px) {
+    .site-footer .container { padding: 1rem 1rem 1.25rem; gap: 0.25rem 1rem; }
+    .site-footer ul { gap: 0 0.5rem; }
+    .site-footer ul a, .site-footer .footer-brand { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.35rem; }
+    .site-footer .footer-note { padding: 0 0.35rem; }
+}
+
+/* ----- Pages ----- */
+@media (max-width: 600px) {
+    .container { padding-left: 1rem; padding-right: 1rem; }
+    /* Standings tables: fit the width instead of scrolling sideways */
+    table th, table td { padding: 0.75rem 0.55rem; }
+    table th { font-size: 0.7rem; letter-spacing: 0.05em; }
+    table tbody tr td:first-child { width: 2.4rem; }
+    .driver-name-cell { gap: 0.55rem; }
+    .driver-avatar, .driver-avatar-placeholder { width: 34px; height: 34px; flex-shrink: 0; }
+    .driver-stats { grid-template-columns: repeat(2, 1fr); }
+    /* Card grids are one column here anyway: let it shrink below 320px */
+    .race-grid, .news-grid, .video-grid, .photo-grid, .mode-grid { grid-template-columns: minmax(0, 1fr); }
+    /* Race results: the team column goes (Grid already does under 700px) */
+    .results-table th:nth-child(3), .results-table .team-cell { display: none; }
+    .results-table th, .results-table td { padding: 0.6rem 0.4rem; }
+}
+/* Back links: a taller hit area without moving anything */
+.back-link { display: inline-block; padding-top: 0.75rem; padding-bottom: 0.75rem; margin-top: -0.75rem; margin-bottom: -0.75rem; }
+.race-credits a, .garage-credits a { padding: 0.9rem 0; }
+
+/* ----- Garage: the full screen under the top bar, panels clear of the mode bar ----- */
+body.garage-page { height: 100vh; height: 100dvh; }
+@media (orientation: landscape) and (max-height: 540px) {
+    .garage-cars { top: 0.75rem; left: 0.75rem; padding: 0.8rem 0.9rem; max-height: calc(100% - 7.4rem); }
+    .garage-cars h1 { font-size: 1.2rem; }
+    .garage-modes { bottom: 2.2rem; }
+    .garage-tunnel { top: 0.75rem; right: 0.75rem; width: 240px; max-height: calc(100% - 7.4rem); overflow-y: auto; padding: 0.7rem 0.9rem; }
+    .mode-btn { padding: 0.45rem 0.8rem; }
+}
+
+/* ----- My Season and the Predictor (their own top bar and styles) ----- */
+body:has(> .navbar > a.brand) { height: auto; min-height: 100%; }      /* (height: 100% let the sticky top bar scroll away) */
+.navbar > a.brand { display: inline-flex; align-items: center; min-height: 44px; }
+.navbar .action { display: inline-flex; align-items: center; min-height: 44px; }
+.btn { min-height: 44px; justify-content: center; }
+.btn.small { min-height: 40px; }
+.tab { min-height: 40px; }
+.race-row .rlink { min-height: 44px; padding: 0 0.45rem; }
+.live-pick select { min-height: 44px; }
+.seat { min-height: 52px; }
+.seat .clear { min-width: 44px; min-height: 44px; }
+.results-toggle { min-height: 44px; }
+@media (max-width: 600px) {
+    .navbar:has(> a.brand) { padding: 0.5rem 1rem; gap: 0.5rem; }
+    .navbar:has(> a.brand) h1 { font-size: 0.72rem; letter-spacing: 0.1em; text-align: center; }
+    .navbar:has(> a.brand) .action { padding: 0 0.65rem; }
+    .continue-banner .btns, .assign-actions, .assign-actions .buttons, .modal-actions { flex-wrap: wrap; }
+    .assign-actions .buttons { width: 100%; }
+    .assign-actions .buttons .btn { flex: 1 1 auto; }
+    .modal-backdrop { padding: 0.75rem 0.5rem; }
+    .modal { padding: 1.1rem 0.9rem; max-height: calc(100vh - 1.5rem); max-height: calc(100dvh - 1.5rem); }
+    .race-row { gap: 0.5rem; padding: 0.4rem 0.4rem 0.4rem 0.7rem; }
+    .season-topbar > div:last-child { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+    .predict-grid { grid-template-columns: minmax(0, 1fr); }
+    .actions-row { flex-wrap: wrap; }
+}
+/* The smallest phones (320-360 px) */
+@media (max-width: 360px) {
+    .navbar:has(> a.brand) h1 { display: none; }
+    table th, table td { padding: 0.65rem 0.4rem; font-size: 0.85rem; }
+    .driver-avatar, .driver-avatar-placeholder { display: none; }
+    .results-table th, .results-table td { padding: 0.55rem 0.3rem; font-size: 0.78rem; }
+}
+/* Custom lineups, portrait: the drivers stay pinned under the top bar while the team seats scroll past,
+   so it's tap a driver, tap a seat, without scrolling up and down */
+@media (max-width: 900px) and (orientation: portrait) {
+    .assign-layout > .panel:first-child { position: sticky; top: 61px; z-index: 5; padding: 0.8rem 0.9rem; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55); }
+    .assign-layout > .panel:first-child .panel-header { margin-bottom: 0.5rem; }
+    .assign-layout .driver-list { max-height: 30vh; }
+}

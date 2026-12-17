@@ -1,0 +1,252 @@
+/* ===== Racer and live broadcast on phones and tablets =====
+   Loaded with media="(pointer: coarse)", so a mouse-and-keyboard screen never applies any of it.
+   race.js adds body.has-touch, shows #touch, and sets body.playing while a session is on screen. */
+
+body.race-page { height: 100vh; height: 100dvh; }
+.race-page { -webkit-tap-highlight-color: transparent; }
+.hud, .touch-controls, .bc-ui, .race-menu button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.race-page button, .race-page select, .race-page a { touch-action: manipulation; }
+.touch-controls button { touch-action: none; }        /* a thumb sliding between pads mustn't turn into a scroll */
+
+/* Driving (or watching): the whole screen is the game. In the menus, results and the builder the controls go */
+body.playing .navbar, body.playing .race-credits { display: none; }
+body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits { display: none !important; }
+
+/* ----- On-screen controls ----- */
+.touch-controls { inset: 0; height: auto; z-index: 4; }
+.touch-controls [hidden], .touch-controls.off .tc-zone, .touch-controls.tilt .tc-steer { display: none !important; }
+.touch-controls button {
+    display: grid; place-items: center; padding: 0; line-height: 1;
+    -webkit-tap-highlight-color: transparent; transition: background 0.08s, transform 0.08s;
+}
+.touch-controls button.held { transform: scale(0.96); }
+.tc-zone { position: absolute; bottom: 0.75rem; display: flex; gap: 0.5rem; pointer-events: none; }
+.tc-steer { left: 0.75rem; }
+.tc-pedals { right: 0.75rem; }
+.tc-steer button { width: 5.2rem; height: 5.2rem; font-size: 1.9rem; border-radius: 18px; }
+.tc-pedals button { width: 5.2rem; height: 6.2rem; font-size: 1rem; letter-spacing: 0.06em; border-radius: 18px; }
+.tc-brake { background: rgba(225, 6, 0, 0.22) !important; }
+.tc-brake.held { background: rgba(225, 6, 0, 0.7) !important; }
+/* Tilt steering: brake under the left thumb, gas under the right */
+.touch-controls.tilt .tc-pedals { left: 0.75rem; justify-content: space-between; }
+.touch-controls.tilt .tc-pedals button { width: 6.4rem; }
+
+.tc-actions { position: absolute; left: 50%; bottom: 0.75rem; transform: translateX(-50%); display: flex; gap: 0.4rem; pointer-events: none; }
+.tc-actions button { min-width: 44px; height: 44px; padding: 0 0.75rem; font-size: 0.85rem !important; letter-spacing: 0.04em; border-radius: 12px; white-space: nowrap; }
+.touch-controls .tc-pause { position: static; transform: none; width: 44px; height: 44px; }
+.tc-box { background: rgba(225, 6, 0, 0.35) !important; }
+.tc-box.on { background: #e10600 !important; border-color: #fff !important; animation: flag-pulse 0.6s infinite alternate; }
+.tc-tyres { display: flex; gap: 0.3rem; }
+.tc-tyres button { width: 44px; color: var(--c); border: 2px solid var(--c) !important; border-radius: 50% !important; padding: 0; }
+.tc-tyres button.on { background: var(--c) !important; color: #111; }
+
+/* The site's keyboard hints don't apply */
+.hud-help { display: none !important; }
+/* No room to keep empty lines in the speed box */
+.hud-tyre:empty, .hud-damage:empty, .hud-status:empty { display: none; }
+
+/* ----- Overlays, sized for a small screen ----- */
+@media (max-width: 600px), (max-height: 540px) {
+    .callout { min-width: 0; max-width: 86vw; padding: 0.5rem 1.2rem 0.6rem; }
+    .callout .co-tag { font-size: 0.68rem; }
+    .callout strong { font-size: 1.7rem; }
+    .callout small { font-size: 0.82rem; }
+    .dnf-panel { min-width: 0; width: min(92%, 440px); padding: 0.8rem 1rem; }
+    .dnf-panel strong { font-size: 2rem; }
+    .dnf-panel small { font-size: 0.85rem; }
+    .dnf-actions { flex-wrap: wrap; justify-content: center; }
+    .dnf-actions button { min-height: 44px; }
+    .intro { bottom: auto; top: 24%; padding: 0.6rem 1rem; gap: 0.8rem; max-width: 92vw; }
+    .intro img { height: 64px; }
+    .intro h2 { font-size: 1.2rem; }
+    .intro p { font-size: 0.78rem; }
+    .flag-banner { font-size: 0.78rem; padding: 0.35rem 0.9rem; }
+    .watch-bar { bottom: 4.2rem; flex-wrap: wrap; justify-content: center; white-space: normal; max-width: 94vw; padding: 0.4rem 0.5rem; font-size: 0.82rem; text-align: center; }
+    .watch-bar > span { flex-basis: 100%; }
+    .watch-bar button { min-height: 44px; min-width: 44px; }
+    .countdown { font-size: 4rem; }
+
+    /* Menus */
+    .race-menu { padding: 0.5rem; }
+    .race-menu-head { padding: 0.8rem 1rem 0.5rem; }
+    .race-menu-head h1 { font-size: 1.3rem; }
+    .race-menu-body { padding: 0 1rem 0.8rem; }
+    .race-menu-foot { padding: 0.6rem 1rem 0.8rem; }
+    .race-car { padding: 0.4rem 0.7rem; }
+    .race-car img { height: 44px; margin: 0 0.3rem; }
+    .race-car-link { display: inline-block; padding: 0.55rem 0; }
+    .track-option { min-height: 46px; }
+    .track-delete { min-width: 44px; min-height: 44px; }
+    .seg button, .aid, .driver-chip { min-height: 46px; }
+    .driver-quick button { min-height: 40px; padding: 0.3rem 0.7rem; font-size: 0.78rem; }
+    .race-options select, .builder-panel input[type="text"] { min-height: 44px; font-size: 16px; }
+    .primary-btn, .ghost-btn { min-height: 46px; }
+    .results-body { padding: 0 0.8rem 0.8rem; overflow-x: auto; }
+    .results-table { font-size: 0.85rem; }
+    .results-table td { padding: 0.4rem 0.35rem; }
+    .results-table td.muted:nth-child(3) { display: none; }       /* the team column: the swatch says it */
+    .tunnel-control input[type="range"] { height: 32px; }
+}
+
+/* ----- Phone, landscape: the main way to play ----- */
+@media (orientation: landscape) and (max-height: 540px) {
+    .hud-top-left, .hud-top-centre, .hud-top-right, .hud-bottom-left { padding: 0.3rem 0.65rem; border-radius: 8px; }
+    .hud-top-left { top: 0.5rem; left: 0.5rem; flex-direction: row; align-items: baseline; gap: 0.6rem; }
+    .hud-eyebrow { font-size: 0.6rem; }
+    .hud-lap { font-size: 0.8rem; }
+    .hud-lap strong, .hud-pos { font-size: 1rem; }
+    .hud-top-centre { top: 0.5rem; min-width: 0; padding: 0.2rem 0.9rem 0.3rem; }
+    .hud-time { font-size: 1.4rem; }
+    .hud-delta { font-size: 0.75rem; min-height: 0; }
+    .hud-sectors { font-size: 0.66rem; gap: 0.5rem; margin-top: 0; }
+    .hud-pen { font-size: 0.7rem; margin-top: 0.15rem; }
+    .hud-top-right { top: 0.5rem; right: 0.5rem; min-width: 0; }
+    .hud-row { font-size: 0.75rem; gap: 0.7rem; }
+    .hud-row.small { font-size: 0.66rem; }
+    .hud-bottom-left, body.has-touch .hud-bottom-left { left: 50%; bottom: 3.75rem; transform: translateX(-50%); max-width: 36vw; text-align: center; }
+    .hud-speed { font-size: 1.7rem; }
+    .hud-tyre { justify-content: center; font-size: 0.7rem; }
+    .hud-status, .hud-damage { font-size: 0.7rem; }
+    .minimap, body.has-touch .minimap { display: block; top: 4.9rem; bottom: auto; right: 0.5rem; width: 150px; height: 106px; }
+    /* the action buttons centred between the thumbs; the tyre picker (with BOX on) just above the pedals */
+    .tc-actions { left: 0.75rem; right: 0.75rem; transform: none; justify-content: center; }
+    .tc-tyres { position: absolute; right: 0; bottom: calc(5.6rem + 0.6rem); pointer-events: none; }
+    .tower { top: 2.9rem; left: 0.5rem; width: 10.5rem; max-height: calc(100% - 2.9rem - 7.2rem); }
+    .flag-banner { top: 3.6rem; }
+    .countdown { top: 42%; }
+    .tc-steer button { width: 4.8rem; height: 4.8rem; }
+    .tc-pedals button { width: 4.8rem; height: 5.6rem; }
+
+    /* the menu: a slim header so the lists get the height */
+    .race-menu-head { flex-wrap: nowrap; padding: 0.45rem 1rem 0.35rem; }
+    .race-menu-head h1 { font-size: 1.1rem; }
+    .race-car { padding: 0.2rem 0.7rem; }
+    .race-car img, .race-car-spec { display: none; }
+    .race-car strong { display: inline; margin-right: 0.6rem; font-size: 0.85rem; }
+    .race-car-link { padding: 0.65rem 0; }
+    .race-menu-foot { padding: 0.4rem 1rem 0.5rem; }
+    .race-menu-body h2 { margin-bottom: 0.35rem; }
+}
+
+/* ----- Phone, portrait ----- */
+@media (orientation: portrait) and (max-width: 600px) {
+    .hud-top-left, .hud-top-centre, .hud-top-right, .hud-bottom-left { padding: 0.3rem 0.55rem; border-radius: 8px; }
+    .hud-top-left { top: 0.5rem; left: 0.5rem; display: grid; grid-template-columns: auto auto; column-gap: 0.4rem; align-items: baseline; }
+    .hud-top-left .hud-eyebrow { grid-column: 1 / -1; }
+    .hud-eyebrow { font-size: 0.56rem; max-width: 5.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hud-lap { font-size: 0.75rem; }
+    .hud-lap strong, .hud-pos { font-size: 0.95rem; }
+    .hud-top-centre { top: 0.5rem; min-width: 0; padding: 0.25rem 0.6rem; }
+    .hud-time { font-size: 1.2rem; }
+    .hud-delta { font-size: 0.7rem; min-height: 0; }
+    .hud-sectors { font-size: 0.6rem; gap: 0.35rem; margin-top: 0; }
+    .hud-pen { font-size: 0.65rem; }
+    .hud-top-right { top: 0.5rem; right: 0.5rem; min-width: 0; }
+    .hud-row { font-size: 0.7rem; gap: 0.5rem; }
+    .hud-row.small { font-size: 0.62rem; }
+    .hud-bottom-left, body.has-touch .hud-bottom-left { left: 0.5rem; bottom: 7.4rem; max-width: 46vw; }
+    .hud-speed { font-size: 1.8rem; }
+    .hud-status, .hud-damage { font-size: 0.7rem; }
+    .minimap, body.has-touch .minimap { display: block; top: 4.6rem; bottom: auto; right: 0.5rem; width: 140px; height: 99px; }
+    .tower { top: 4.6rem; left: 0.5rem; width: 10rem; max-height: calc(100% - 4.6rem - 13rem); }
+    .flag-banner { top: 4.6rem; }
+    .tc-actions { bottom: 7.4rem; left: auto; right: 0.75rem; transform: none; flex-direction: column-reverse; align-items: flex-end; }
+    .tc-actions .tc-tyres { flex-direction: row; }
+    .tc-steer button { width: 4.6rem; height: 5.4rem; }
+    .tc-pedals button { width: 4.6rem; height: 5.4rem; }
+    .tc-zone { gap: 0.4rem; }
+    .touch-controls.tilt .tc-pedals button { width: 6rem; }
+
+    /* the builder: a compact sheet along the bottom, the board above it */
+    .builder-panel { top: auto; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; width: auto; max-height: 52%; overflow-y: auto; padding: 0.7rem 0.9rem;
+        display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.5rem; }
+    .builder-panel > :not(.livery-actions) { grid-column: 1 / -1; }
+    .builder-panel .garage-eyebrow { margin-bottom: 0.2rem; }
+    .builder-hint { margin-bottom: 0.4rem; font-size: 0.75rem; }
+    .builder-panel .field, .builder-panel .tunnel-control { margin-bottom: 0.35rem; }
+    .builder-stats { margin-bottom: 0.4rem; }
+    .builder-panel .livery-actions { margin-bottom: 0; gap: 0.35rem; }
+    .builder-panel .livery-actions button { padding: 0.5rem 0.4rem; font-size: 0.85rem; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+    .builder-panel { top: 0.5rem; bottom: 0.5rem; left: auto; right: 0.5rem; width: 250px; overflow-y: auto; padding: 0.7rem 0.9rem; }
+    .builder-hint { margin-bottom: 0.5rem; font-size: 0.75rem; }
+}
+
+/* Compact timing tower (racing, and the broadcast) */
+@media (max-width: 600px), (max-height: 540px) {
+    .tower-head { padding: 0.3rem 0.6rem 0.25rem; }
+    .tower-head span:first-child { font-size: 0.66rem; }
+    .tower-head span:last-child { font-size: 0.62rem; }
+    .tower ol { padding: 0.15rem 0; }
+    .tower li { grid-template-columns: 1.15rem 3px 2.2rem 0.7rem 1fr; gap: 0.3rem; padding: 0.08rem 0.5rem; font-size: 0.7rem; }
+    .tower .t-bar { width: 3px; height: 0.8rem; }
+    .tower .t-tyre { font-size: 0.6rem; }
+    .tower .t-lap { display: none; }
+    .tower li.empty { font-size: 0.68rem; }
+}
+
+/* ===== Live Grand Prix broadcast ===== */
+.bc-bar .bc-touch { font-size: 0.95rem; }
+@media (max-width: 600px), (max-height: 540px) {
+    body.broadcast .hud-top-left { display: none !important; }    /* the round banner has the lap */
+    .bc-head { top: 0.5rem; left: 0.5rem; transform: none; gap: 0.5rem; padding: 0.3rem 0.65rem; border-radius: 8px; max-width: calc(100% - 1rem); }
+    .bc-head .bch-round { font-size: 0.58rem; letter-spacing: 0.1em; flex-shrink: 0; }
+    .bc-head strong { font-size: 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .bc-head .bch-lap { font-size: 0.75rem; flex-shrink: 0; }
+    .bc-focus { top: 2.6rem; left: 0.5rem; transform: none; font-size: 0.75rem; padding: 0.25rem 0.6rem; max-width: calc(100% - 1rem); overflow: hidden; }
+    .bc-focus small { font-size: 0.68rem; }
+    .bc-lower { min-width: 0; max-width: 92%; border-radius: 8px; }
+    .bc-lower > div { padding: 0.35rem 0.8rem 0.4rem; }
+    .bc-lower .bcl-tag { font-size: 0.58rem; }
+    .bc-lower strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bc-lower small { font-size: 0.72rem; }
+    .bc-feed { width: auto; gap: 0.2rem; }
+    .bcf { font-size: 0.7rem; padding: 0.2rem 0.5rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bcf span { min-width: 1.6rem; font-size: 0.62rem; }
+    .bcf:nth-child(n+3) { display: none; }
+    .bc-bar { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; transform: none; max-width: none; gap: 0.3rem; padding: 0.3rem; }
+    .bc-bar button { min-height: 44px; min-width: 44px; padding: 0 0.55rem; font-size: 0.8rem; }
+    .bc-chips { flex: 1; min-width: 0; max-width: none; }
+    .bc-stand { left: auto; right: 0.5rem; width: min(300px, calc(100% - 1rem)); z-index: 6; background: rgba(13, 13, 20, 0.97); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); }
+    .bcs-tabs button { min-height: 40px; padding: 0 0.5rem; }
+    body.broadcast .tower { left: 0.5rem; width: 9.6rem; }
+    body.broadcast .tower li.focus { box-shadow: inset 2px 0 0 #fff; }
+
+    .bc-podium { padding: 0.4rem 0.8rem 0.1rem; }
+    .bcp span { font-size: 1.2rem; }
+    .bcp strong { font-size: 0.78rem; }
+    .bcp.p1 { min-height: 84px; }
+    .bcp.p2 { min-height: 68px; }
+    .bcp.p3 { min-height: 56px; }
+    .bc-pause-actions { padding: 0.3rem 1rem 1rem; }
+    .bc-skipping { font-size: 1rem; width: max-content; max-width: 90vw; text-align: center; }
+}
+/* Landscape: banner top left, tower down the left, picture-in-picture top right (race.js draws it 27% wide),
+   the map under it, commentary and lower thirds in the middle above the camera bar */
+@media (orientation: landscape) and (max-height: 540px) {
+    .bc-head { max-width: calc(73% - 1.5rem); }
+    .bc-focus { max-width: calc(73% - 1.5rem); }
+    body.broadcast .tower { top: 4.6rem; max-height: calc(100% - 4.6rem - 4.3rem); }
+    body.broadcast .minimap { top: auto; bottom: 4.1rem; width: 130px; height: 92px; }
+    .bc-feed { left: 10.7rem; right: calc(130px + 1.1rem); bottom: 4.1rem; }
+    .bc-lower { bottom: 7rem; max-width: calc(100% - 10.7rem - 130px - 2.2rem); }
+    .bc-stand { top: 0.5rem; bottom: 4.1rem; max-height: none; }
+}
+/* Portrait: banner across the top, tower left, picture-in-picture top right (46% wide, 84px down), map under it,
+   commentary and lower thirds above a two-row camera bar */
+@media (orientation: portrait) and (max-width: 600px) {
+    body.broadcast .tower { top: 5.3rem; max-height: calc(100% - 5.3rem - 11.4rem); }
+    body.broadcast .minimap { top: calc(84px + 46vw * 0.6 + 0.6rem); bottom: auto; width: 140px; height: 99px; }
+    .bc-bar { flex-wrap: wrap; gap: 0.25rem; }
+    .bc-bar button { min-width: 40px; padding: 0 0.45rem; }
+    .bc-speed { gap: 0.25rem; }
+    .bc-chips { flex-basis: 100%; order: -1; }
+    #bcTv { flex: 1; }
+    .bc-feed { left: 0.5rem; right: 0.5rem; bottom: 7.4rem; }
+    /* lower thirds in the column right of the tower, above the commentary */
+    .bc-lower { left: auto; right: 0.5rem; bottom: 10.8rem; transform: none; max-width: calc(100% - 11rem); }
+    .bc-lower.show { animation-name: bc-slide-up; }
+    @keyframes bc-slide-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .bc-stand { top: 5.3rem; bottom: 7.4rem; left: 0.5rem; width: auto; max-height: none; }
+}

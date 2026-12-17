@@ -1,0 +1,23 @@
+# Phone checks
+
+Headless Chrome scripts (Node 22+, no packages) for the mobile layer: `css/mobile.css`, `css/race-mobile.css`
+and `js/mobile.js` (all only active where `pointer: coarse` matches, so a mouse-and-keyboard screen never sees them),
+plus the touch parts of `js/race.js` behind its `TOUCH` flag.
+
+Start the app first (`mvnw spring-boot:run`, or the jar). To test edits without rebuilding, serve the sources directly:
+
+    java -jar target/sehja-0.0.1-SNAPSHOT.jar --server.port=8091 \
+      --spring.web.resources.static-locations=file:src/main/resources/static/ \
+      --spring.thymeleaf.prefix=file:src/main/resources/templates/
+
+| Script | What it does |
+| --- | --- |
+| `check.js OUT --base URL` | Every page on an emulated phone (390x844 and 844x390 by default, `--sizes`): screenshots, horizontal overflow, small tap targets. |
+| `racer.js OUT --base URL` | Plays the racer with real touch events: gas, brake, two-thumb steering, sliding between pads, reset, camera, pause, box and tyres, ending qualifying, tilt steering, pinch zoom, a DNF (watch live, results), drawing a track. |
+| `broadcast.js OUT --base URL` | The season flow: start a season, watch a Grand Prix live, check the TV graphics fit without covering each other, camera chips, standings, speed, pause, skip, save back to the season. |
+| `desktop-compare.js OUT --a REF --b NEW` | Desktop must not change: each page at 1440x900 (mouse, no touch) on two servers, e.g. the last commit and the working copy; compares every visible element's box and styles, and the pixels. |
+| `desktop-racer.js OUT --a REF --b NEW` | The same for the racer: keyboard controls, HUD and broadcast layout identical on both. |
+
+On Git Bash, set `MSYS_NO_PATHCONV=1` before passing paths like `--pages /` (or `/` becomes a Windows path).
+For a reference server, check out the last commit in a worktree (`git worktree add ../base HEAD`) and serve its
+`src/main/resources` the same way on another port.
