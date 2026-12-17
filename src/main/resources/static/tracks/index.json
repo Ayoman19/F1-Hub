@@ -18,14 +18,14 @@
   "name": "Circuit de Barcelona-Catalunya",
   "country": "Spain",
   "circuitId": "catalunya",
-  "length": 4648
+  "length": 4647
  },
  {
   "id": "melbourne",
   "name": "Albert Park",
   "country": "Australia",
   "circuitId": "albert_park",
-  "length": 5296
+  "length": 5260
  },
  {
   "id": "mexico",
@@ -109,14 +109,14 @@
   "name": "Yas Marina",
   "country": "UAE",
   "circuitId": "yas_marina",
-  "length": 5542
+  "length": 5297
  },
  {
   "id": "zandvoort",
   "name": "Zandvoort",
   "country": "Netherlands",
   "circuitId": "zandvoort",
-  "length": 4315
+  "length": 4273
  },
  {
   "id": "lusail",

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css?v=14">
-    <link rel="stylesheet" href="/css/race.css">
+    <link rel="stylesheet" href="/css/race.css?v=7">
 </head>
 <body class="race-page">
     <nav class="navbar">
@@ -72,6 +72,7 @@
             </div>
             <div class="hud-bottom-left">
                 <div class="hud-speed"><span id="hudSpeed">0</span><small>km/h</small></div>
+                <div class="hud-tow" id="hudTow" hidden>SLIPSTREAM</div>
                 <div class="hud-damage" id="hudDamage"></div>
                 <div class="hud-status" id="hudStatus"></div>
             </div>
@@ -80,12 +81,25 @@
                 <ol id="towerList"></ol>
             </div>
             <canvas id="minimap" class="minimap" width="240" height="170"></canvas>
+            <div id="touch" class="touch-controls" hidden>
+                <div class="tc-steer">
+                    <button type="button" data-key="arrowleft" aria-label="Steer left">◀</button>
+                    <button type="button" data-key="arrowright" aria-label="Steer right">▶</button>
+                </div>
+                <button type="button" class="tc-pause" data-pause aria-label="Pause">❚❚</button>
+                <div class="tc-pedals">
+                    <button type="button" class="tc-brake" data-key="arrowdown">BRAKE</button>
+                    <button type="button" class="tc-gas" data-key="arrowup">GAS</button>
+                </div>
+            </div>
             <div class="hud-help">
                 <span><kbd>W</kbd><kbd>↑</kbd> throttle</span>
                 <span><kbd>S</kbd><kbd>↓</kbd> brake</span>
                 <span><kbd>A</kbd><kbd>D</kbd> steer</span>
                 <span><kbd>R</kbd> reset</span>
                 <span><kbd>C</kbd> camera</span>
+                <span><kbd>B</kbd> brake marks</span>
+                <span><kbd>L</kbd> line</span>
                 <span><kbd>Esc</kbd> menu</span>
             </div>
         </div>
@@ -95,7 +109,7 @@
             <div class="race-menu-card">
                 <div class="race-menu-head">
                     <div>
-                        <span class="garage-eyebrow">Time trial</span>
+                        <span class="garage-eyebrow" id="menuMode">Time trial</span>
                         <h1>Pick a circuit</h1>
                     </div>
                     <div class="race-car">
@@ -121,6 +135,7 @@
                         <div id="raceOptions" class="race-options" hidden>
                             <label><span>Laps</span><select id="lapsSel"><option>2</option><option selected>3</option><option>5</option><option>8</option></select></label>
                             <label><span>AI level</span><select id="aiSel"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+                            <label><span>Start</span><select id="gridSel"><option value="back">Back of the grid</option><option value="mid">Middle</option><option value="random">Random</option><option value="pole">Pole</option></select></label>
                             <div class="driver-head">
                                 <span>Opponents · <strong id="oppCount">5</strong></span>
                                 <span class="driver-quick">
@@ -130,6 +145,12 @@
                                 </span>
                             </div>
                             <div id="driverPick" class="driver-pick"></div>
+                        </div>
+                        <h2>Driving aids</h2>
+                        <p class="aid-note">The 300 / 200 / 100 m boards before big braking zones are always on.</p>
+                        <div class="aid-list">
+                            <button type="button" class="aid" data-aid="brake" aria-pressed="false"><strong>Brake markers</strong><small>Where to hit the brakes, and the corner speed</small></button>
+                            <button type="button" class="aid" data-aid="line" aria-pressed="false"><strong>Racing line</strong><small>Green to accelerate, red to brake</small></button>
                         </div>
                         <h2>My tracks</h2>
                         <div id="myTrackList" class="track-list"></div>
@@ -191,6 +212,6 @@
         </p>
     </main>
 
-    <script type="module" src="/js/race.js"></script>
+    <script type="module" src="/js/race.js?v=10"></script>
 </body>
 </html>
