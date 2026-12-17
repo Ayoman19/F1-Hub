@@ -14,6 +14,8 @@ const OUT = args[0] || 'fullscreen-shots';
 let failures = 0;
 const check = (ok, what, detail = '') => { console.log(`${ok ? '  ✓' : '  ✗'} ${what}${detail ? '  ' + detail : ''}`); if (!ok) failures++; };
 const FS = `!!document.fullscreenElement`;
+// The full screen hint ("tap for full screen", or on iPhone "Add to Home Screen"): its text if it shows, else ''
+const HINT = `(() => { const h = document.getElementById('fsHint'); return h && !h.hidden && getComputedStyle(h).display !== 'none' ? h.textContent : ''; })()`;
 // The game's canvas against the viewport: does it fill the screen?
 const FILL = `(() => { const r = document.getElementById('track').getBoundingClientRect();
     return { fills: Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1,
@@ -38,9 +40,12 @@ const FILL = `(() => { const r = document.getElementById('track').getBoundingCli
     await b.shot(`${OUT}/1-portrait.png`);
     await turn(L);
     check(!(await b.eval(FS)), 'turned sideways: nothing yet (needs a tap)');
+    check(/Tap for full screen/.test(await b.eval(HINT)), 'a hint says: tap for full screen');
+    await b.shot(`${OUT}/2a-landscape-hint.png`);
     await b.tap([L[0] / 2, L[1] / 2]);
     await sleep(500);
     check(await b.eval(FS), 'next tap: full screen');
+    check(!(await b.eval(HINT)), 'the hint goes');
     let f = await b.eval(FILL);
     check(f.fills && f.nav === 'none', 'the game fills the screen', JSON.stringify(f));
     await b.shot(`${OUT}/2-landscape-full.png`);
@@ -97,6 +102,9 @@ const FILL = `(() => { const r = document.getElementById('track').getBoundingCli
     f = await s.eval(FILL);
     check(f.fake && f.fills && f.nav === 'none', 'sideways: the game fills the viewport (fake full screen)', JSON.stringify(f));
     check(await s.eval(`getComputedStyle(document.body).position === 'fixed' && scrollY === 0`), 'page pinned, no scrolling');
+    check(/Add to Home Screen/.test(await s.eval(HINT)), 'iPhone: a hint says how to get real full screen (Home Screen)');
+    check(await s.eval(`!!document.querySelector('link[rel=manifest]') && document.querySelector('meta[name=apple-mobile-web-app-capable]').content === 'yes' && /viewport-fit=cover/.test(document.querySelector('meta[name=viewport]').content)`), 'web app meta: Home Screen app, manifest, viewport-fit=cover');
+    check(await s.eval(`fetch('/manifest.json').then(r => r.json()).then(m => m.display === 'fullscreen' && m.icons.length > 0)`), 'manifest: display fullscreen, icons');
     await s.shot(`${OUT}/6-iphone-landscape.png`);
     await turn(P);
     f = await s.eval(FILL);
@@ -113,6 +121,7 @@ const FILL = `(() => { const r = document.getElementById('track').getBoundingCli
     const d = await launch();
     await d.desktop(1440, 900);
     await d.go(BASE + '/race.html?track=monza', `!!(window.__race && __race.state.track && document.querySelector('.track-option'))`);
+    check(!(await d.eval(`!!document.querySelector('link[rel=manifest]')`)), 'desktop: no web app manifest (nothing to install)');
     await d.click('#driveBtn');
     await d.until(`__race.state.driving`);
     await sleep(800);

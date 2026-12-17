@@ -1,0 +1,17 @@
+{
+  "name": "F1 Hub",
+  "short_name": "F1 Hub",
+  "description": "Formula 1 standings, calendar, season and the racer, with live Grand Prix broadcasts",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0d0d14",
+  "theme_color": "#15151e",
+  "icons": [
+    { "src": "/icons/f1hub-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icons/f1hub-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/f1hub-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -59,7 +59,12 @@ const LAYOUT = `(() => {
         await b.tap('#liveRaceBtn');
         await b.until(`!!(window.__race && __race.state.driving && document.body.classList.contains('broadcast'))`, 20000);
         check(await b.eval(`getComputedStyle(document.querySelector('.navbar')).display === 'none'`), 'full screen broadcast (site nav hidden)');
+        // the camera bar slides away when left alone: a tap anywhere brings it back (and does nothing else)
+        const wake = async () => { if (await b.eval(`document.body.classList.contains('bc-idle')`)) { await b.tap([w / 2, h / 2]); await sleep(400); } };
         await sleep(9000);
+        check(await b.eval(`document.body.classList.contains('bc-idle')`), 'left alone, the camera bar slides away');
+        await wake();
+        check(!(await b.eval(`document.body.classList.contains('gfx-off')`)), 'the tap that brings it back keeps the graphics');
         let L = await b.eval(LAYOUT);
         check(!L.off.length, 'graphics on screen', L.off.join(', '));
         check(!L.hits.length, 'graphics not covering each other', L.hits.join(', ') + '  [' + L.shown.join(' ') + ']');
@@ -70,6 +75,7 @@ const LAYOUT = `(() => {
         check(await b.eval(`document.querySelector('#bcChips [data-follow="2"]').classList.contains('on') && !document.getElementById('bcTv').classList.contains('on')`), 'tap a driver: onboard camera');
         await sleep(1500);
         await b.shot(`${OUT}/${tag}-4-onboard.png`);
+        await wake();
         await b.tap('#bcTv');
         check(await b.eval(`document.getElementById('bcTv').classList.contains('on')`), 'TV button: back to the director');
         // Championship standings panel
@@ -86,6 +92,7 @@ const LAYOUT = `(() => {
         await b.tap('[data-speed="1"]');
         await b.eval(`__race.fastForward(45)`);
         await sleep(2500);
+        await wake();
         L = await b.eval(LAYOUT);
         check(!L.off.length && !L.hits.length, 'mid-race graphics fit', [...L.off, ...L.hits].join(', ') + '  [' + L.shown.join(' ') + ']');
         await b.shot(`${OUT}/${tag}-6-midrace.png`);

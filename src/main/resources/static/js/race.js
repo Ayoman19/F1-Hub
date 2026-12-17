@@ -2770,6 +2770,9 @@ function setStatus(text) {
 
 // ---------- Rendering ----------
 let dpr = 1, W = 0, H = 0;
+let safeRight = 0;                     // a phone's notch when it's on the right (sideways): the picture in picture keeps clear
+const safeProbe = TOUCH ? document.body.appendChild(Object.assign(document.createElement('div'), { hidden: true })) : null;
+if (safeProbe) safeProbe.style.paddingRight = 'env(safe-area-inset-right)';
 let baseZoom = 10, zoom = 10;
 let rotateCam = true;
 let camAnchor = 0.62, camLead = [0, 0], lastRender = 0;
@@ -2810,6 +2813,7 @@ let crowdFill = null, carFill = null, rowsFill = null, orchardFill = null, mowFi
 function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.clientWidth; H = canvas.clientHeight;
+    if (safeProbe) safeRight = parseFloat(getComputedStyle(safeProbe).paddingRight) || 0;
     canvas.width = W * dpr; canvas.height = H * dpr;
     groundFill = ctx.createPattern(groundPattern, 'repeat');
     gravelFill = ctx.createPattern(gravelPattern, 'repeat'); gravelFill.setTransform(new DOMMatrix().scale(0.2));
@@ -3455,7 +3459,7 @@ function render(track, now) {
  *  (race-mobile.css lays the graphics out around it with the same sizes: 22vw sideways, 38vw upright). */
 function pipRect() {
     const w = TOUCH ? clamp(W * (W > H ? 0.22 : 0.38), 120, 220) : clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
-    return [W - w - (TOUCH ? 8 : 16), TOUCH ? (W > H ? 8 : 84) : 16, w, h];
+    return [W - w - (TOUCH ? Math.max(8, safeRight) : 16), TOUCH ? (W > H ? 8 : 84) : 16, w, h];
 }
 
 /** Picture in picture (the broadcast's mini player): a small window following one car, top right. */
@@ -3786,11 +3790,22 @@ function setupTouch() {
     for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; });
     // One quick tap on the track while watching the broadcast: the graphics go (a clean feed), another brings them back
     let tap = null, armed = false;                     // (armed: the next tap is for full screen, below)
+    // Left alone for a few seconds, the broadcast's camera bar slides away (body.bc-idle); the next touch anywhere
+    // brings it back, and that touch does nothing else
+    let idleTimer = 0, woke = false;
+    const wake = () => {
+        woke = document.body.classList.contains('bc-idle');
+        document.body.classList.remove('bc-idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => { if (broadcast && $('bcStand').hidden) document.body.classList.add('bc-idle'); else wake(); }, 4500);
+    };
+    window.addEventListener('pointerdown', wake, true);
+    wake();
     canvas.addEventListener('pointerdown', e => { tap = pts.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
     canvas.addEventListener('pointerup', e => {
         const ok = tap && performance.now() - tap.t < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12;
         tap = null;
-        if (!ok || armed || !broadcast || !document.body.classList.contains('playing')) return;
+        if (!ok || armed || woke || !broadcast || !document.body.classList.contains('playing')) return;
         gfxOff = !gfxOff;
         document.body.classList.toggle('gfx-off', gfxOff);
         $('bcTip').hidden = true;
@@ -3804,13 +3819,25 @@ function setupTouch() {
     // screen at all: there the page fills the viewport itself (body.fake-full). Leaving full screen by hand while
     // still sideways is respected until the phone is next turned. (On the click: that's the touch event a browser
     // counts as the user's say-so.)
-    const sideways = matchMedia('(orientation: landscape)');
+    // A hint says so: "tap for full screen" while armed; on an iPhone (no full screen in Safari) how to get the real
+    // thing, from the Home Screen, once per visit.
+    const sideways = matchMedia('(orientation: landscape)'), hint = $('fsHint');
+    const homeApp = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+    let iosHinted = false;
+    const showHint = () => {
+        if (armed) { hint.className = 'fs-hint'; hint.textContent = '⛶ Tap for full screen'; hint.hidden = false; }
+        else if (sideways.matches && !document.fullscreenEnabled && !homeApp && !iosHinted) {
+            iosHinted = true;
+            hint.className = 'fs-hint ios'; hint.textContent = 'Full screen on iPhone: Share ⬆ → Add to Home Screen'; hint.hidden = false;
+        } else if (!hint.classList.contains('ios') || !sideways.matches) hint.hidden = true;
+    };
     const turned = () => {
         const wide = sideways.matches;
         armed = wide && document.fullscreenEnabled && !document.fullscreenElement;
         document.body.classList.toggle('fake-full', wide && !document.fullscreenEnabled);
         if (wide && !document.fullscreenEnabled) scrollTo(0, 0);
         if (!wide && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        showHint();
     };
     if (Math.min(screen.width, screen.height) <= 540) {          // a phone (not a tablet)
         sideways.addEventListener('change', turned);
@@ -3819,8 +3846,9 @@ function setupTouch() {
             if (!armed || !sideways.matches || !document.body.classList.contains('playing')) return;
             armed = false;
             full();
+            showHint();
         }, true);
-        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) armed = false; });
+        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) armed = false; showHint(); });
     }
     for (const id of ['driveBtn', 'againBtn']) $(id).addEventListener('click', full);
     if (document.fullscreenEnabled) {

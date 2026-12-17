@@ -240,18 +240,41 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .bc-pause-actions { padding: 0.3rem 1rem 1rem; }
     .bc-skipping { font-size: 1rem; width: max-content; max-width: 90vw; text-align: center; }
 }
-/* Landscape: everything round the edges. Banner top left, tower down the left, picture-in-picture top right (race.js
-   draws it clamp(120px, 22vw, 220px) wide) with the lower thirds under it, the map bottom right, one line of
-   commentary along the bottom above the camera bar. The middle is the race. */
+/* Landscape: everything round the edges, small. Banner top left with the tower under it, picture-in-picture top right
+   (race.js draws it clamp(120px, 22vw, 220px) wide) with the lower thirds under it, the map bottom right, one line of
+   commentary docked bottom left, the camera bar a slim strip along the bottom that slides away when left alone.
+   The middle is the race. (--sl/--sr: clear of the notch, see the end of this file.) */
 @media (orientation: landscape) and (max-height: 540px) {
-    .bc-head, .bc-focus { max-width: calc(100% - clamp(120px, 22vw, 220px) - 1.5rem); }
-    body.broadcast .tower { top: 3.8rem; max-height: calc(100% - 3.8rem - 4.3rem); }
-    body.broadcast .minimap { top: auto; bottom: 4.1rem; width: 110px; height: 78px; }
-    .bc-feed { left: 9.9rem; right: calc(110px + 1.1rem); bottom: 4.1rem; align-items: flex-start; }
-    .bc-lower { left: auto; right: 0.5rem; bottom: auto; top: calc(clamp(120px, 22vw, 220px) * 0.6 + 14px); transform: none; max-width: 24vw; }
-    .bc-lower.show { animation-name: bc-slide-left; }
+    .bc-head { left: var(--sl); top: 0.4rem; }
+    .bc-focus { left: var(--sl); top: 1.95rem; font-size: 0.6rem; padding: 0.1rem 0.45rem; }
+    .bc-head, .bc-focus { max-width: calc(100% - clamp(120px, 22vw, 220px) - 1.5rem - var(--sl) - var(--sr)); }
+    body.broadcast .tower { top: 3.35rem; left: var(--sl); width: 7.6rem; max-height: calc(100% - 3.35rem - 7rem); }
+    body.broadcast .tower li { grid-template-columns: 1rem 3px 1.9rem 0.6rem 1fr; gap: 0.25rem; padding: 0.04rem 0.4rem; font-size: 0.64rem; }
+    body.broadcast .tower-head { padding: 0.2rem 0.45rem; }
+    body.broadcast .tower-head span:first-child { font-size: 0.6rem; }
+    body.broadcast .tower-head span:last-child { font-size: 0.56rem; }
+    body.broadcast .minimap { top: auto; right: var(--sr); bottom: 3.4rem; width: 96px; height: 68px; transition: bottom 0.3s; }
+    .bc-feed { left: var(--sl); right: auto; bottom: 3.4rem; width: min(34vw, 270px); align-items: flex-start; transition: bottom 0.3s; }
+    .bcf { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.62rem; }
+    .bcf:first-child { animation: bc-feed-in 0.4s ease-out, bc-fade 0.6s ease-in 4s forwards; }
+    .bc-lower { left: auto; right: var(--sr); bottom: auto; top: calc(clamp(120px, 22vw, 220px) * 0.6 + 14px); transform: none; max-width: min(22vw, 200px); border-radius: 6px; }
+    .bc-lower .bcl-bar { width: 3px; }
+    .bc-lower > div { padding: 0.15rem 0.45rem 0.2rem; }
+    .bc-lower .bcl-tag { font-size: 0.48rem; letter-spacing: 0.12em; }
+    .bc-lower strong { font-size: 0.7rem; }
+    .bc-lower small { font-size: 0.56rem; }
+    .bc-lower.show { animation: bc-slide-left 0.35s ease-out, bc-fade 0.5s ease-in 3.5s forwards; }
     @keyframes bc-slide-left { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
-    .bc-stand { top: 0.5rem; bottom: 4.1rem; max-height: none; }
+    .bc-bar { left: var(--sl); right: var(--sr); bottom: 0.4rem; padding: 0.2rem; gap: 0.25rem; background: rgba(13, 13, 20, 0.72); transition: transform 0.3s, opacity 0.3s; }
+    .bc-bar button { min-height: 36px; min-width: 40px; padding: 0 0.45rem; font-size: 0.74rem; }
+    .bc-tip { bottom: 3.4rem; }
+    body.broadcast .flag-banner { top: auto; bottom: 3.4rem; padding: 0.2rem 0.7rem; font-size: 0.6rem; letter-spacing: 0.08em; transition: bottom 0.3s; }
+    body.bc-idle.broadcast .flag-banner { bottom: 0.4rem; }
+    .bc-stand { top: 0.4rem; bottom: 3.4rem; right: var(--sr); max-height: none; }
+    /* left alone for a few seconds the bar slides away and the corners drop to the bottom (race.js: body.bc-idle) */
+    body.bc-idle .bc-bar { transform: translateY(calc(100% + 0.6rem)); opacity: 0; pointer-events: none; }
+    body.bc-idle .bc-feed, body.bc-idle.broadcast .minimap { bottom: 0.4rem; }
+    body.bc-idle.broadcast .tower { max-height: calc(100% - 3.35rem - 4rem); }
 }
 /* Portrait: banner across the top, a short tower left, picture-in-picture top right (38vw wide, 84px down) with a
    small map under it; commentary and lower thirds just above a two-row camera bar. The middle is the race. */
@@ -268,12 +291,47 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .bc-feed { left: 0.5rem; right: 0.5rem; bottom: 7.3rem; align-items: flex-start; }
     /* lower thirds in the column right of the tower, above the commentary */
     .bc-lower { left: auto; right: 0.5rem; bottom: 9.1rem; transform: none; max-width: 70%; }
-    .bc-lower.show { animation-name: bc-slide-up; }
+    .bc-lower .bcl-tag { font-size: 0.5rem; }
+    .bc-lower strong { font-size: 0.74rem; }
+    .bc-lower small { font-size: 0.6rem; }
+    .bc-lower.show { animation: bc-slide-up 0.35s ease-out, bc-fade 0.5s ease-in 3.5s forwards; }
     @keyframes bc-slide-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .bcf:first-child { animation: bc-feed-in 0.4s ease-out, bc-fade 0.6s ease-in 4s forwards; }
     .bc-stand { top: 5.3rem; bottom: 7.4rem; left: 0.5rem; width: auto; max-height: none; }
+    /* left alone, the camera bar slides away and the commentary and lower thirds drop down (race.js: body.bc-idle) */
+    .bc-bar, .bc-feed, .bc-lower { transition: transform 0.3s, opacity 0.3s, bottom 0.3s; }
+    body.bc-idle .bc-bar { transform: translateY(calc(100% + 0.6rem)); opacity: 0; pointer-events: none; }
+    body.bc-idle .bc-feed { bottom: 0.5rem; }
+    body.bc-idle .bc-lower { bottom: 2.3rem; }
 }
 
 /* ----- iPhone Safari has no full screen: turned sideways, the game fills the viewport itself (race.js: body.fake-full) ----- */
-html:has(body.fake-full.playing) { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body.fake-full.playing { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+html:has(body.fake-full.playing) { height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; }
+body.fake-full.playing { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; }
 body.fake-full.playing .navbar, body.fake-full.playing .race-credits { display: none; }
+body.fake-full.playing .race { flex: 1 1 auto; height: 100%; }
+
+/* ----- The notch: race.html asks for the whole screen (viewport-fit=cover), so keep the graphics off its sides ----- */
+.race { --sl: max(0.5rem, env(safe-area-inset-left)); --sr: max(0.5rem, env(safe-area-inset-right)); }
+.navbar .container { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+.race-menu { padding-left: max(0.5rem, env(safe-area-inset-left)); padding-right: max(0.5rem, env(safe-area-inset-right)); }
+@media (orientation: landscape) and (max-height: 540px) {
+    .tc-steer, .touch-controls.tilt .tc-pedals { left: max(0.75rem, env(safe-area-inset-left)); }
+    .tc-pedals { right: max(0.75rem, env(safe-area-inset-right)); }
+    .hud-top-left, .tower { left: var(--sl); }
+    .hud-top-right, .minimap, body.has-touch .minimap { right: var(--sr); }
+}
+
+/* ----- Full screen hint: "tap for full screen" once a turned phone has it armed (Android), or on iPhone the way to
+   real full screen (Add to Home Screen). race.js shows it; only while the game is on screen ----- */
+.fs-hint { position: absolute; left: 50%; top: 52%; transform: translateX(-50%); z-index: 7; max-width: min(80vw, 360px); padding: 0.4rem 0.9rem;
+    border-radius: 999px; background: rgba(225, 6, 0, 0.92); color: #fff; font-size: 0.78rem; font-weight: 800; text-align: center; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); pointer-events: none; animation: fs-pulse 1.2s ease-in-out infinite alternate; }
+/* iPhone: small, along the bottom once the broadcast's own tip has gone, then gone itself */
+.fs-hint.ios { top: auto; bottom: 3.4rem; left: auto; right: calc(96px + var(--sr) + 0.6rem); transform: none; padding: 0.3rem 0.75rem; font-size: 0.66rem; font-weight: 700; background: rgba(13, 13, 20, 0.88); border: 1px solid var(--border);
+    animation: fs-in 0.4s ease-out 6.5s backwards, bc-fade 0.6s ease-in 15s forwards; }
+body.bc-idle .fs-hint.ios { bottom: 0.5rem; }
+.fs-hint[hidden], body:not(.playing) .fs-hint { display: none; }
+@keyframes fs-pulse { to { transform: translateX(-50%) scale(1.05); } }
+@keyframes fs-in { from { opacity: 0; } }
+@keyframes bc-fade { to { opacity: 0; visibility: hidden; } }

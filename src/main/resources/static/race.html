@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- On a phone, "Add to Home Screen" opens it as an app: no browser bars (the only real full screen on an iPhone) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="F1 Hub">
+    <meta name="theme-color" content="#15151e">
+    <script>if (matchMedia("(pointer: coarse)").matches) document.write('<link rel="manifest" href="/manifest.json">');</script>
+    <link rel="apple-touch-icon" href="/icons/f1hub-180.png">
     <title>Race · F1 Hub</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,7 +18,7 @@
     <link rel="stylesheet" href="/css/style.css?v=14">
     <link rel="stylesheet" href="/css/race.css?v=14">
     <link rel="stylesheet" href="/css/mobile.css?v=1" media="(pointer: coarse)">
-    <link rel="stylesheet" href="/css/race-mobile.css?v=2" media="(pointer: coarse)">
+    <link rel="stylesheet" href="/css/race-mobile.css?v=3" media="(pointer: coarse)">
 </head>
 <body class="race-page">
     <nav class="navbar">
@@ -42,6 +50,7 @@
 
     <main class="race">
         <canvas id="track" class="race-canvas"></canvas>
+        <div id="fsHint" class="fs-hint" hidden></div>
 
         <!-- Driving HUD -->
         <div id="hud" class="hud" hidden>
@@ -317,6 +326,6 @@
     </main>
 
     <script src="/js/mobile.js?v=1" defer></script>
-    <script type="module" src="/js/race.js?v=32"></script>
+    <script type="module" src="/js/race.js?v=33"></script>
 </body>
 </html>
