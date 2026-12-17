@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css?v=14">
-    <link rel="stylesheet" href="/css/race.css?v=7">
+    <link rel="stylesheet" href="/css/race.css?v=14">
 </head>
 <body class="race-page">
     <nav class="navbar">
@@ -49,6 +49,42 @@
                 <span class="hud-pos" id="hudPos" hidden>P1/6</span>
             </div>
             <div id="countdown" class="countdown" hidden>3</div>
+            <div id="flag" class="flag-banner" hidden></div>
+            <div id="callout" class="callout" hidden></div>
+            <!-- Live Grand Prix broadcast (season races watched on TV) -->
+            <div id="bcUi" class="bc-ui">
+                <div class="bc-head"><span id="bcRound" class="bch-round"></span><strong id="bcName"></strong><span id="bcLap" class="bch-lap"></span></div>
+                <div id="bcFocus" class="bc-focus"></div>
+                <div id="bcLower" class="bc-lower" hidden></div>
+                <div id="bcFeed" class="bc-feed"></div>
+                <div id="bcStand" class="bc-stand" hidden>
+                    <div class="bcs-tabs"><button type="button" data-st="d" class="on">Drivers</button><button type="button" data-st="t">Constructors</button><span>Live: if it ended now</span></div>
+                    <ol id="bcStandList"></ol>
+                </div>
+                <div class="bc-bar">
+                    <button type="button" id="bcTv" class="on" title="The director's TV feed">🎥 TV</button>
+                    <div id="bcChips" class="bc-chips"></div>
+                    <button type="button" id="bcStandBtn" title="Live championship standings">🏆</button>
+                    <span class="bc-speed"><button type="button" data-speed="1" class="on">1x</button><button type="button" data-speed="2">2x</button><button type="button" data-speed="4">4x</button></span>
+                </div>
+            </div>
+            <div id="dnfPanel" class="dnf-panel" hidden>
+                <span class="co-tag">Race over · DNF</span>
+                <strong>Terminal damage</strong>
+                <small>The car is done. You're out of the race</small>
+                <div class="dnf-actions">
+                    <button type="button" id="watchBtn" class="ghost-btn">📺 Watch live</button>
+                    <button type="button" id="skipBtn" class="primary-btn">⏩ Skip to results</button>
+                    <button type="button" id="dnfMenuBtn" class="ghost-btn">Menu</button>
+                </div>
+            </div>
+            <div id="watchBar" class="watch-bar" hidden>
+                <span>📺 Watching <strong id="watchName">—</strong> <span id="watchPos" class="watch-pos"></span></span>
+                <button type="button" data-watch="-1" aria-label="Previous car">◀</button>
+                <button type="button" data-watch="1" aria-label="Next car">▶</button>
+                <button type="button" id="watchSkip">⏩ Results</button>
+                <button type="button" id="watchMenu">Menu</button>
+            </div>
             <div id="intro" class="intro" hidden>
                 <img id="introMap" alt="">
                 <div>
@@ -64,6 +100,7 @@
                     <span class="sector" id="hudS2">S2 —</span>
                     <span class="sector" id="hudS3">S3 —</span>
                 </div>
+                <div class="hud-pen" id="hudPen" hidden></div>
             </div>
             <div class="hud-top-right">
                 <div class="hud-row"><span>Last</span><strong id="hudLast">—</strong></div>
@@ -73,7 +110,9 @@
             <div class="hud-bottom-left">
                 <div class="hud-speed"><span id="hudSpeed">0</span><small>km/h</small></div>
                 <div class="hud-tow" id="hudTow" hidden>SLIPSTREAM</div>
+                <div class="hud-boost" id="hudBoost" hidden>⚡ OVERTAKE</div>
                 <div class="hud-damage" id="hudDamage"></div>
+                <div class="hud-tyre" id="hudTyre"></div>
                 <div class="hud-status" id="hudStatus"></div>
             </div>
             <div id="tower" class="tower" hidden>
@@ -100,6 +139,7 @@
                 <span><kbd>C</kbd> camera</span>
                 <span><kbd>B</kbd> brake marks</span>
                 <span><kbd>L</kbd> line</span>
+                <span><kbd>P</kbd> box</span>
                 <span><kbd>Esc</kbd> menu</span>
             </div>
         </div>
@@ -133,9 +173,12 @@
                             <button type="button" data-mode="race" aria-selected="false">🏎️ Race vs AI</button>
                         </div>
                         <div id="raceOptions" class="race-options" hidden>
-                            <label><span>Laps</span><select id="lapsSel"><option>2</option><option selected>3</option><option>5</option><option>8</option></select></label>
+                            <label><span>Laps</span><select id="lapsSel"><option>2</option><option selected>3</option><option>5</option><option>8</option><option>10</option><option>15</option><option>20</option></select></label>
                             <label><span>AI level</span><select id="aiSel"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
-                            <label><span>Start</span><select id="gridSel"><option value="back">Back of the grid</option><option value="mid">Middle</option><option value="random">Random</option><option value="pole">Pole</option></select></label>
+                            <label><span>Grid</span><select id="orderSel"><option value="shuffle">Shuffled</option><option value="quali">Qualifying</option><option value="champ">Championship order</option></select></label>
+                            <label id="gridLabel"><span>You start</span><select id="gridSel"><option value="back">Back of the grid</option><option value="mid">Middle</option><option value="random">Random</option><option value="pole">Pole</option></select></label>
+                            <label id="tyreLabel"><span>Start tyre</span><select id="tyreSel"><option value="S">Soft</option><option value="M">Medium</option><option value="H">Hard</option></select></label>
+                            <p class="aid-note race-note">8+ laps: tyres wear, so you'll need a stop. <kbd>P</kbd> calls you in. A big crash brings out the safety car; a massacre, the red flag.</p>
                             <div class="driver-head">
                                 <span>Opponents · <strong id="oppCount">5</strong></span>
                                 <span class="driver-quick">
@@ -164,12 +207,54 @@
             </div>
         </div>
 
+        <!-- Live Grand Prix: paused -->
+        <div id="bcPause" class="race-menu" hidden>
+            <div class="race-menu-card results-card bc-pause-card">
+                <div class="race-menu-head">
+                    <div>
+                        <span class="garage-eyebrow">📺 Live broadcast · paused</span>
+                        <h1>Paused</h1>
+                        <p id="bcPauseSub" class="menu-hint"></p>
+                    </div>
+                </div>
+                <div class="bc-pause-actions">
+                    <button type="button" id="bcResume" class="primary-btn">▶ Resume</button>
+                    <button type="button" id="bcSkip" class="ghost-btn">⏩ Skip to the finish</button>
+                    <button type="button" id="bcRestart" class="ghost-btn">↻ Restart the race</button>
+                    <button type="button" id="bcLeave" class="ghost-btn">← Back to my season (don't save)</button>
+                </div>
+            </div>
+        </div>
+        <div id="bcSkipping" class="bc-skipping" hidden>⏩ Racing to the chequered flag…</div>
+
+        <!-- Live Grand Prix: chequered flag -->
+        <div id="bcFinish" class="race-menu" hidden>
+            <div class="race-menu-card results-card">
+                <div class="race-menu-head">
+                    <div>
+                        <span class="garage-eyebrow">🏁 Chequered flag</span>
+                        <h1 id="bcFinishTitle">Winner</h1>
+                        <p id="bcFinishSub" class="menu-hint"></p>
+                    </div>
+                </div>
+                <div id="bcPodium" class="bc-podium"></div>
+                <div class="results-body">
+                    <table class="results-table"><tbody id="bcFinishTable"></tbody></table>
+                    <p id="bcFinishChamp" class="bc-champ"></p>
+                </div>
+                <div class="race-menu-foot">
+                    <button type="button" id="bcWatchOn" class="ghost-btn">Keep watching</button>
+                    <button type="button" id="bcSave" class="primary-btn">💾 Save to my season</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Race results -->
         <div id="results" class="race-menu" hidden>
             <div class="race-menu-card results-card">
                 <div class="race-menu-head">
                     <div>
-                        <span class="garage-eyebrow">Race result</span>
+                        <span class="garage-eyebrow" id="resultsEyebrow">Race result</span>
                         <h1 id="resultsTitle">P1 — You win!</h1>
                     </div>
                 </div>
@@ -212,6 +297,6 @@
         </p>
     </main>
 
-    <script type="module" src="/js/race.js?v=10"></script>
+    <script type="module" src="/js/race.js?v=30"></script>
 </body>
 </html>

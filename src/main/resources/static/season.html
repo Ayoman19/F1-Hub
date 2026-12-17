@@ -139,6 +139,10 @@
         .btn.ghost { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
         .btn.ghost:hover { border-color: var(--red); color: var(--red); box-shadow: none; }
         .btn.small { padding: 0.5rem 0.9rem; font-size: 0.75rem; }
+        .live-pick { display: inline-flex; align-items: stretch; }
+        .btn.live { background: linear-gradient(90deg, #e10600, #ff5a1f); border-radius: 8px 0 0 8px; }
+        .live-pick select { background: var(--bg-elev-2, #1c1c26); color: var(--text); border: 1px solid var(--border-strong); border-left: 0; border-radius: 0 8px 8px 0; padding: 0 0.5rem; font: inherit; font-weight: 700; font-size: 0.8rem; }
+        .race-row .rlink.live { color: #ff5a1f; margin-right: 0.3rem; }
 
         /* ===================== ASSIGN SCREEN ===================== */
         .assign-layout {
@@ -1330,7 +1334,8 @@
                         </div>
                     </div>
                     <div style="display: flex; gap: 0.5rem;">
-                        ${isComplete ? '' : `<button class="btn" id="simRaceBtn">▶ Simulate ${nextRace?.name?.replace(' Grand Prix', ' GP') || 'Race'}</button>`}
+                        ${!isComplete && trackFor(nextRace) ? `<span class="live-pick"><button class="btn live" id="liveRaceBtn">📺 Watch live</button><select id="liveLaps" title="Race length"><option value="5">5 laps</option><option value="10" selected>10 laps</option><option value="15">15 laps</option><option value="20">20 laps</option></select></span>` : ''}
+                        ${isComplete ? '' : `<button class="btn${trackFor(nextRace) ? ' ghost' : ''}" id="simRaceBtn">▶ Simulate ${nextRace?.name?.replace(' Grand Prix', ' GP') || 'Race'}</button>`}
                         ${completed > 0 && !isComplete ? '<button class="btn ghost" id="simSeasonBtn">⏭ Simulate remaining</button>' : ''}
                         ${isComplete ? '<button class="btn" id="newSeasonBtn">🎮 New Season</button>' : ''}
                     </div>
@@ -1376,6 +1381,7 @@
                         </div>
                         <div>
                             ${done ? `<button class="rlink" data-race="${i}">Results →</button>` : ''}
+                            ${isNext && trackFor(r) ? `<button class="rlink live" data-live="${i}">📺 Live</button>` : ''}
                             ${isNext ? `<button class="rlink" data-sim="${i}">Simulate →</button>` : ''}
                         </div>
                     </div>
@@ -1384,6 +1390,7 @@
             rl.querySelectorAll('[data-race]').forEach(b => b.addEventListener('click', () => {
                 showRaceResults(state.raceResults[+b.dataset.race], races[+b.dataset.race]);
             }));
+            rl.querySelectorAll('[data-live]').forEach(b => b.addEventListener('click', () => watchLive(state, +b.dataset.live)));
             rl.querySelectorAll('[data-sim]').forEach(b => b.addEventListener('click', () => {
                 simulateNextRace(state);
             }));
@@ -1399,6 +1406,8 @@
                 renderStandingsBox(state);
             }));
 
+            const liveBtn = document.getElementById('liveRaceBtn');
+            if (liveBtn) liveBtn.addEventListener('click', () => watchLive(state, completed));
             const simBtn = document.getElementById('simRaceBtn');
             if (simBtn) simBtn.addEventListener('click', () => simulateNextRace(state));
             const simSeasonBtn = document.getElementById('simSeasonBtn');
@@ -1467,6 +1476,79 @@
                     </table>
                 `;
             }
+        }
+
+        // =========================================================
+        //   LIVE GRAND PRIX: run the race in the game engine, on TV
+        // =========================================================
+        // The calendar's circuits that the racer has (the rest can only be simulated)
+        const CIRCUIT_TRACK = {
+            'Albert Park Grand Prix Circuit': 'melbourne', 'Shanghai International Circuit': 'shanghai', 'Suzuka Circuit': 'suzuka',
+            'Circuit Gilles Villeneuve': 'montreal', 'Circuit de Monaco': 'monaco', 'Circuit de Barcelona-Catalunya': 'catalunya',
+            'Red Bull Ring': 'redbullring', 'Silverstone Circuit': 'silverstone', 'Circuit de Spa-Francorchamps': 'spa',
+            'Hungaroring': 'hungaroring', 'Circuit Park Zandvoort': 'zandvoort', 'Autodromo Nazionale di Monza': 'monza',
+            'Sepang International Circuit': 'sepang', 'Circuit of the Americas': 'austin', 'Autódromo Hermanos Rodríguez': 'mexico',
+            'Autódromo José Carlos Pace': 'interlagos', 'Losail International Circuit': 'lusail', 'Yas Marina Circuit': 'yasmarina',
+            'Bahrain International Circuit': 'bahrain',
+        };
+        function trackFor(race) { return race ? CIRCUIT_TRACK[race.circuit] || null : null; }
+
+        /** Hand the next race to the racer: the line-up, ratings and grid from this season, then off to the broadcast. */
+        function watchLive(state, idx) {
+            const race = races[idx], trackId = trackFor(race);
+            if (!trackId) return;
+            const sim = simulateRace(state, idx);                  // the season's qualifying sets the grid; form carries over
+            const form = Object.fromEntries(sim.results.map(r => [r.driver, r.dailyForm || 0]));
+            const entries = [];
+            for (const [teamName, names] of Object.entries(state.lineup)) {
+                const team = teams.find(t => t.name === teamName);
+                for (const name of names) {
+                    const d = drivers.find(x => x.name === name);
+                    if (!d || !team) continue;
+                    entries.push({ name, team: teamName, number: d.raceNumber, colour: team.primaryColor, accent: team.accentColor,
+                        grid: sim.gridMap[name] || 22, rating: 0.5 * d.stats.pace + 0.4 * team.stats.carPace + 0.5 * (form[name] || 0) });
+                }
+            }
+            const standings = {
+                drivers: Object.fromEntries(computeDriverTotals(state).map(d => [d.name, d.points])),
+                teams: Object.fromEntries(computeTeamTotals(state).map(t => [t.name, t.points])),
+            };
+            const laps = +(document.getElementById('liveLaps')?.value || 10);
+            localStorage.setItem('f1hub_live_gp', JSON.stringify({ seasonId: state.seasonId, index: idx, round: race.round, raceName: race.name,
+                trackId, laps, entries, standings }));
+            location.href = '/race.html?broadcast=1&track=' + trackId;
+        }
+
+        /** Back from a live race: turn the broadcast's classification into a season result. */
+        function importLiveResult(state) {
+            let live = null;
+            try { live = JSON.parse(localStorage.getItem('f1hub_live_result')); } catch { }
+            if (!live) return null;
+            localStorage.removeItem('f1hub_live_result');
+            if (live.seasonId !== state.seasonId || live.index !== state.raceResults.length) return null;
+            const race = races[live.index];
+            const pointsMap = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+            const gridMap = {};
+            const results = live.rows.map(r => {
+                gridMap[r.driver] = r.grid;
+                const team = teams.find(t => t.name === r.team);
+                return { position: r.position, gap: r.gap, points: r.dnf ? 0 : (pointsMap[r.position - 1] || 0),
+                    driver: r.driver, team: r.team, primaryColor: team?.primaryColor || '#e10600', dnf: r.dnf,
+                    dnfReason: r.dnf ? (r.cause ? { cause: r.cause, icon: '🔧', lap: r.lap } : { cause: 'Crashed out' + (r.where && !r.where.startsWith('on') ? ' at ' + r.where : ''), icon: '💥', lap: r.lap }) : null,
+                    grid: r.grid, dailyForm: 0 };
+            });
+            const standingsBefore = {};
+            for (const drvs of Object.values(state.lineup)) for (const d of drvs) standingsBefore[d] = { pts: 0, pos: 99 };
+            for (const past of state.raceResults) for (const r of past.results) if (standingsBefore[r.driver]) standingsBefore[r.driver].pts += r.points;
+            Object.entries(standingsBefore).sort((a, b) => b[1].pts - a[1].pts).forEach(([name], i) => { standingsBefore[name].pos = i + 1; });
+            const poleSitter = live.rows.find(r => r.grid === 1)?.driver || null;
+            const safetyCar = live.safetyCar;
+            const report = buildReport(results, false, race, { poleSitter, safetyCar, track: getTrackTraits(race), standingsBefore });
+            const result = { round: race.round, name: race.name, circuit: race.circuit, country: race.country, isWet: false,
+                gridMap, results, report, safetyCar, live: true };
+            state.raceResults.push(result);
+            saveState(state);
+            return result;
         }
 
         function simulateNextRace(state) {
@@ -1561,7 +1643,14 @@
             });
         }
 
-        render();
+        // Back from watching a race live? Put it in the season.
+        {
+            const st = loadState();
+            const imported = st && st.mode !== 'assigning' ? importLiveResult(st) : null;
+            render();
+            if (imported) showRaceResults(imported, races[imported.round - 1] || null, true);
+            if (location.search.includes('live=done')) history.replaceState(null, '', '/season');
+        }
     })();
     </script>
 </body>
