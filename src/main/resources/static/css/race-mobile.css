@@ -184,34 +184,52 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .tower .t-tyre { font-size: 0.6rem; }
     .tower .t-lap { display: none; }
     .tower li.empty { font-size: 0.68rem; }
+    /* Short by default: the top three, you and the cars either side of you, the car on camera. A tap lists everyone */
+    .tower { pointer-events: auto; cursor: pointer; }
+    .tower-head span:first-child::after { content: ' \25BE'; opacity: 0.7; }
+    .tower.full .tower-head span:first-child::after { content: ' \25B4'; }
+    .tower:not(.full) li:nth-child(n+4):not(.me):not(.focus):not(:has(+ li.me)):not(li.me + li):not(.live) { display: none; }
 }
 
 /* ===== Live Grand Prix broadcast ===== */
 .bc-bar .bc-touch { font-size: 0.95rem; }
 @media (max-width: 600px), (max-height: 540px) {
     body.broadcast .hud-top-left { display: none !important; }    /* the round banner has the lap */
-    .bc-head { top: 0.5rem; left: 0.5rem; transform: none; gap: 0.5rem; padding: 0.3rem 0.65rem; border-radius: 8px; max-width: calc(100% - 1rem); }
-    .bc-head .bch-round { font-size: 0.58rem; letter-spacing: 0.1em; flex-shrink: 0; }
-    .bc-head strong { font-size: 0.8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .bc-head .bch-lap { font-size: 0.75rem; flex-shrink: 0; }
-    .bc-focus { top: 2.6rem; left: 0.5rem; transform: none; font-size: 0.75rem; padding: 0.25rem 0.6rem; max-width: calc(100% - 1rem); overflow: hidden; }
-    .bc-focus small { font-size: 0.68rem; }
-    .bc-lower { min-width: 0; max-width: 92%; border-radius: 8px; }
-    .bc-lower > div { padding: 0.35rem 0.8rem 0.4rem; }
-    .bc-lower .bcl-tag { font-size: 0.58rem; }
-    .bc-lower strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bc-lower small { font-size: 0.72rem; }
+    .bc-head { top: 0.5rem; left: 0.5rem; transform: none; gap: 0.45rem; padding: 0.2rem 0.55rem; border-radius: 7px; max-width: calc(100% - 1rem); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4); }
+    .bc-head .bch-round { font-size: 0.54rem; letter-spacing: 0.08em; flex-shrink: 0; }
+    .bc-head strong { font-size: 0.72rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .bc-head .bch-lap { font-size: 0.68rem; padding: 0.05rem 0.4rem; flex-shrink: 0; }
+    .bc-focus { top: 2.2rem; left: 0.5rem; transform: none; gap: 0.35rem; font-size: 0.66rem; padding: 0.15rem 0.5rem; border-radius: 6px; max-width: calc(100% - 1rem); overflow: hidden; }
+    .bc-focus small { font-size: 0.62rem; }
+    .bcfo-bar { height: 0.8rem; }
+    .bc-lower { min-width: 0; max-width: 92%; border-radius: 7px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); }
+    .bc-lower .bcl-bar { width: 5px; }
+    .bc-lower > div { padding: 0.25rem 0.6rem 0.3rem; min-width: 0; }
+    .bc-lower .bcl-tag { font-size: 0.52rem; }
+    .bc-lower strong { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bc-lower small { font-size: 0.64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* commentary: just the latest line, and it fades after a few seconds */
     .bc-feed { width: auto; gap: 0.2rem; }
-    .bcf { font-size: 0.7rem; padding: 0.2rem 0.5rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bcf span { min-width: 1.6rem; font-size: 0.62rem; }
-    .bcf:nth-child(n+3) { display: none; }
+    .bcf { font-size: 0.66rem; padding: 0.15rem 0.45rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(13, 13, 20, 0.72); }
+    .bcf span { min-width: 1.5rem; font-size: 0.58rem; }
+    .bcf:nth-child(n+2) { display: none; }
+    .bcf:first-child { animation: bc-feed-in 0.4s ease-out, bc-fade 0.6s ease-in 6s forwards; }
+    @keyframes bc-fade { to { opacity: 0; visibility: hidden; } }
     .bc-bar { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; transform: none; max-width: none; gap: 0.3rem; padding: 0.3rem; }
     .bc-bar button { min-height: 44px; min-width: 44px; padding: 0 0.55rem; font-size: 0.8rem; }
     .bc-chips { flex: 1; min-width: 0; max-width: none; }
     .bc-stand { left: auto; right: 0.5rem; width: min(300px, calc(100% - 1rem)); z-index: 6; background: rgba(13, 13, 20, 0.97); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); }
     .bcs-tabs button { min-height: 40px; padding: 0 0.5rem; }
-    body.broadcast .tower { left: 0.5rem; width: 9.6rem; }
+    body.broadcast .tower { left: 0.5rem; width: 9rem; }
     body.broadcast .tower li.focus { box-shadow: inset 2px 0 0 #fff; }
+
+    /* A tap on the track: a clean feed, just the race (and the round banner); another tap brings it all back */
+    body.gfx-off .bc-focus, body.gfx-off .bc-feed, body.gfx-off .bc-lower, body.gfx-off .bc-bar, body.gfx-off .bc-stand,
+    body.gfx-off .tower, body.gfx-off .minimap { display: none !important; }
+    .bc-tip { position: absolute; left: 50%; bottom: 4.1rem; transform: translateX(-50%); max-width: 80vw; white-space: nowrap; padding: 0.35rem 0.8rem; border-radius: 999px;
+        background: rgba(13, 13, 20, 0.85); border: 1px solid var(--border); font-size: 0.72rem; font-weight: 700; text-align: center;
+        pointer-events: none; animation: bc-fade 0.6s ease-in 4.5s forwards; }
+    .bc-tip[hidden] { display: none; }
 
     .bc-podium { padding: 0.4rem 0.8rem 0.1rem; }
     .bcp span { font-size: 1.2rem; }
@@ -222,31 +240,40 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .bc-pause-actions { padding: 0.3rem 1rem 1rem; }
     .bc-skipping { font-size: 1rem; width: max-content; max-width: 90vw; text-align: center; }
 }
-/* Landscape: banner top left, tower down the left, picture-in-picture top right (race.js draws it 27% wide),
-   the map under it, commentary and lower thirds in the middle above the camera bar */
+/* Landscape: everything round the edges. Banner top left, tower down the left, picture-in-picture top right (race.js
+   draws it clamp(120px, 22vw, 220px) wide) with the lower thirds under it, the map bottom right, one line of
+   commentary along the bottom above the camera bar. The middle is the race. */
 @media (orientation: landscape) and (max-height: 540px) {
-    .bc-head { max-width: calc(73% - 1.5rem); }
-    .bc-focus { max-width: calc(73% - 1.5rem); }
-    body.broadcast .tower { top: 4.6rem; max-height: calc(100% - 4.6rem - 4.3rem); }
-    body.broadcast .minimap { top: auto; bottom: 4.1rem; width: 130px; height: 92px; }
-    .bc-feed { left: 10.7rem; right: calc(130px + 1.1rem); bottom: 4.1rem; }
-    .bc-lower { bottom: 7rem; max-width: calc(100% - 10.7rem - 130px - 2.2rem); }
+    .bc-head, .bc-focus { max-width: calc(100% - clamp(120px, 22vw, 220px) - 1.5rem); }
+    body.broadcast .tower { top: 3.8rem; max-height: calc(100% - 3.8rem - 4.3rem); }
+    body.broadcast .minimap { top: auto; bottom: 4.1rem; width: 110px; height: 78px; }
+    .bc-feed { left: 9.9rem; right: calc(110px + 1.1rem); bottom: 4.1rem; align-items: flex-start; }
+    .bc-lower { left: auto; right: 0.5rem; bottom: auto; top: calc(clamp(120px, 22vw, 220px) * 0.6 + 14px); transform: none; max-width: 24vw; }
+    .bc-lower.show { animation-name: bc-slide-left; }
+    @keyframes bc-slide-left { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
     .bc-stand { top: 0.5rem; bottom: 4.1rem; max-height: none; }
 }
-/* Portrait: banner across the top, tower left, picture-in-picture top right (46% wide, 84px down), map under it,
-   commentary and lower thirds above a two-row camera bar */
+/* Portrait: banner across the top, a short tower left, picture-in-picture top right (38vw wide, 84px down) with a
+   small map under it; commentary and lower thirds just above a two-row camera bar. The middle is the race. */
 @media (orientation: portrait) and (max-width: 600px) {
-    body.broadcast .tower { top: 5.3rem; max-height: calc(100% - 5.3rem - 11.4rem); }
-    body.broadcast .minimap { top: calc(84px + 46vw * 0.6 + 0.6rem); bottom: auto; width: 140px; height: 99px; }
+    body.broadcast .tower { top: 4.3rem; max-height: calc(100% - 4.3rem - 11.4rem); }
+    body.broadcast .minimap { top: calc(84px + clamp(120px, 38vw, 220px) * 0.6 + 8px); bottom: auto; width: 96px; height: 68px; }
+    body.broadcast .flag-banner { top: 2.2rem; left: auto; right: 0.5rem; transform: none; padding: 0.2rem 0.6rem; font-size: 0.64rem; letter-spacing: 0.08em; }
+    .bc-tip { bottom: 7.3rem; }
     .bc-bar { flex-wrap: wrap; gap: 0.25rem; }
     .bc-bar button { min-width: 40px; padding: 0 0.45rem; }
     .bc-speed { gap: 0.25rem; }
     .bc-chips { flex-basis: 100%; order: -1; }
     #bcTv { flex: 1; }
-    .bc-feed { left: 0.5rem; right: 0.5rem; bottom: 7.4rem; }
+    .bc-feed { left: 0.5rem; right: 0.5rem; bottom: 7.3rem; align-items: flex-start; }
     /* lower thirds in the column right of the tower, above the commentary */
-    .bc-lower { left: auto; right: 0.5rem; bottom: 10.8rem; transform: none; max-width: calc(100% - 11rem); }
+    .bc-lower { left: auto; right: 0.5rem; bottom: 9.1rem; transform: none; max-width: 70%; }
     .bc-lower.show { animation-name: bc-slide-up; }
     @keyframes bc-slide-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
     .bc-stand { top: 5.3rem; bottom: 7.4rem; left: 0.5rem; width: auto; max-height: none; }
 }
+
+/* ----- iPhone Safari has no full screen: turned sideways, the game fills the viewport itself (race.js: body.fake-full) ----- */
+html:has(body.fake-full.playing) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body.fake-full.playing { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+body.fake-full.playing .navbar, body.fake-full.playing .race-credits { display: none; }

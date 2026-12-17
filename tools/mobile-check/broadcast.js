@@ -23,9 +23,9 @@ const LAYOUT = `(() => {
         if (!el || !r.width || !r.height || s.display === 'none' || s.visibility === 'hidden' || el.closest('[hidden]')) continue;
         boxes.push({ name, l: r.left, t: r.top, r: r.right, b: r.bottom });
     }
-    if (__race.state.pip) {                              // race.js drawPip on a phone
-        const W = vw, H = vh, w = Math.min(300, Math.max(130, W * (W > H ? 0.27 : 0.46))), h = Math.round(w * 0.6), y = W > H ? 8 : 84;
-        boxes.push({ name: 'pip', l: W - w - 8, t: y, r: W - 8, b: y + h });
+    if (__race.state.pip && !document.body.classList.contains('gfx-off')) {      // race.js drawPip
+        const [x, y, w, h] = __race.pipRect();
+        boxes.push({ name: 'pip', l: x, t: y, r: x + w, b: y + h });
     }
     const off = boxes.filter(q => q.l < -1 || q.t < -1 || q.r > vw + 1 || q.b > vh + 1).map(q => q.name + ' ' + [q.l, q.t, q.r, q.b].map(Math.round));
     const hits = [];

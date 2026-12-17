@@ -3447,15 +3447,21 @@ function render(track, now) {
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.6);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    if (state.pip) drawPip(track, now);
+    if (state.pip && !gfxOff) drawPip(track, now);
     drawMinimap(track);
+}
+
+/** Where the picture in picture goes: [x, y, w, h]. On a phone it's small and tucked into the top right corner
+ *  (race-mobile.css lays the graphics out around it with the same sizes: 22vw sideways, 38vw upright). */
+function pipRect() {
+    const w = TOUCH ? clamp(W * (W > H ? 0.22 : 0.38), 120, 220) : clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
+    return [W - w - (TOUCH ? 8 : 16), TOUCH ? (W > H ? 8 : 84) : 16, w, h];
 }
 
 /** Picture in picture (the broadcast's mini player): a small window following one car, top right. */
 function drawPip(track, now) {
-    // (on a phone: smaller, tucked into the corner race-mobile.css keeps clear for it)
-    const p = state.pip, w = TOUCH ? clamp(W * (W > H ? 0.27 : 0.46), 130, 300) : clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
-    const c = p.car || p, x0 = W - w - (TOUCH ? 8 : 16), y0 = TOUCH ? (W > H ? 8 : 84) : 16, z = p.z || 5.5;   // (a car, or a spot with its own zoom)
+    const p = state.pip, [x0, y0, w, h] = pipRect();
+    const c = p.car || p, z = p.z || 5.5;   // (a car, or a spot with its own zoom)
     const vr = Math.hypot(w, h) / 2 / z;
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.clip();
@@ -3733,6 +3739,7 @@ function command(key, repeat = false) {
 // ---------- Touch: phones and tablets (a mouse-and-keyboard screen never sees any of this) ----------
 const touchUI = $('touch');
 const tilt = { on: false, steer: 0, live: false };     // tilt-to-steer: the phone is the wheel
+let gfxOff = false;                                    // the broadcast's clean feed: a tap on the track hides the graphics
 if (TOUCH) setupTouch();
 
 function setupTouch() {
@@ -3777,8 +3784,44 @@ function setupTouch() {
         if (pinch && pts.size === 2) baseZoom = clamp(pinch.z * spread() / pinch.d, 4, 18);
     });
     for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; });
+    // One quick tap on the track while watching the broadcast: the graphics go (a clean feed), another brings them back
+    let tap = null, armed = false;                     // (armed: the next tap is for full screen, below)
+    canvas.addEventListener('pointerdown', e => { tap = pts.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
+    canvas.addEventListener('pointerup', e => {
+        const ok = tap && performance.now() - tap.t < 350 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12;
+        tap = null;
+        if (!ok || armed || !broadcast || !document.body.classList.contains('playing')) return;
+        gfxOff = !gfxOff;
+        document.body.classList.toggle('gfx-off', gfxOff);
+        $('bcTip').hidden = true;
+    });
+    // The timing tower shows the top three and the cars that matter (yours, the one on camera); a tap lists them all
+    $('tower').addEventListener('click', () => $('tower').classList.toggle('full'));
     // Full screen when the lights go out: no browser bars in the way (where the phone allows it; not iPhone Safari)
     const full = () => { if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
+    // On a phone, turning it sideways makes the game the whole screen and upright again puts it back. A page may only
+    // go full screen from a tap, so turning arms it and the next tap on the game does it. iPhone Safari has no full
+    // screen at all: there the page fills the viewport itself (body.fake-full). Leaving full screen by hand while
+    // still sideways is respected until the phone is next turned. (On the click: that's the touch event a browser
+    // counts as the user's say-so.)
+    const sideways = matchMedia('(orientation: landscape)');
+    const turned = () => {
+        const wide = sideways.matches;
+        armed = wide && document.fullscreenEnabled && !document.fullscreenElement;
+        document.body.classList.toggle('fake-full', wide && !document.fullscreenEnabled);
+        if (wide && !document.fullscreenEnabled) scrollTo(0, 0);
+        if (!wide && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+    if (Math.min(screen.width, screen.height) <= 540) {          // a phone (not a tablet)
+        sideways.addEventListener('change', turned);
+        turned();
+        window.addEventListener('click', () => {
+            if (!armed || !sideways.matches || !document.body.classList.contains('playing')) return;
+            armed = false;
+            full();
+        }, true);
+        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) armed = false; });
+    }
     for (const id of ['driveBtn', 'againBtn']) $(id).addEventListener('click', full);
     if (document.fullscreenEnabled) {
         const fs = $('bcFull');
@@ -4188,10 +4231,11 @@ Promise.all([loadIndex(), loadDrivers()]).then(() => selectTrackById((broadcastG
     $('bcName').textContent = broadcastGp.raceName;
     setupSession();
     startDriving();
+    if (TOUCH) { $('bcTip').hidden = false; setTimeout(() => { $('bcTip').hidden = true; }, 6000); }
 });
 requestAnimationFrame(frame);
 
 // Debug handle for poking at the game from the console
 window.__race = { state, lap, builder, CAR_SPECS, PHYS, CORNERS, COMPOUNDS, showResults, placeVehicle, buildTrack, spriteFor, profileLapTime, deploySafetyCar, endQuali, speedProfile, indexAt, racingLine,
     fastForward(seconds) { for (let k = 0; k < seconds * 60; k++) { timeWarp += 1000 / 60; tick(1 / 60, performance.now() + timeWarp, false); } },
-    get now() { return performance.now() + timeWarp; }, get best() { return best; }, get zoom() { return zoom; } };
+    get now() { return performance.now() + timeWarp; }, get best() { return best; }, get zoom() { return zoom; }, pipRect };

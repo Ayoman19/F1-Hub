@@ -15,6 +15,8 @@ Start the app first (`mvnw spring-boot:run`, or the jar). To test edits without 
 | `check.js OUT --base URL` | Every page on an emulated phone (390x844 and 844x390 by default, `--sizes`): screenshots, horizontal overflow, small tap targets. |
 | `racer.js OUT --base URL` | Plays the racer with real touch events: gas, brake, two-thumb steering, sliding between pads, reset, camera, pause, box and tyres, ending qualifying, tilt steering, pinch zoom, a DNF (watch live, results), drawing a track. |
 | `broadcast.js OUT --base URL` | The season flow: start a season, watch a Grand Prix live, check the TV graphics fit without covering each other, camera chips, standings, speed, pause, skip, save back to the season. |
+| `overlays.js OUT --base URL` | Watching on a phone: how much of the screen, and of its middle, the broadcast graphics and racer HUD cover (portrait and landscape); the short timing tower and tap-to-expand; tap the track for a clean feed and back. |
+| `fullscreen.js OUT --base URL` | Turning the phone: sideways arms full screen and the next tap enters it, upright leaves it, leaving by hand is respected until the next turn; without the Fullscreen API (iPhone) the page fills the viewport itself; desktop never. |
 | `desktop-compare.js OUT --a REF --b NEW` | Desktop must not change: each page at 1440x900 (mouse, no touch) on two servers, e.g. the last commit and the working copy; compares every visible element's box and styles, and the pixels. |
 | `desktop-racer.js OUT --a REF --b NEW` | The same for the racer: keyboard controls, HUD and broadcast layout identical on both. |
 
