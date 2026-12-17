@@ -262,6 +262,7 @@ export function createBroadcast(gp, api) {
         const lead = order[0];
         if (!bc.started && state.phase === 'running') {
             bc.started = true;
+            bc.standAuto = performance.now();      // (the first standings graphic waits its turn too)
             say('LIGHTS OUT AND AWAY WE GO!', 'big');
             lower('Lights out', `${gp.raceName}`, `${state.laps} laps · ${state.track.name}`);
         }
@@ -399,7 +400,7 @@ export function createBroadcast(gp, api) {
         state.bcSpeed = +b.dataset.speed;
         document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
     }));
-    $('bcStandBtn').addEventListener('click', () => { bc.standOpen = !bc.standOpen; bc.standAuto = 0; drawStandings(); });
+    $('bcStandBtn').addEventListener('click', () => { bc.standOpen = !bc.standOpen; bc.standAuto = performance.now(); bc.autoClose = 0; drawStandings(); });
     document.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { bc.standTab = b.dataset.st; drawStandings(); }));
 
     // ---------- Live championship ----------
@@ -483,6 +484,7 @@ export function createBroadcast(gp, api) {
 
     // ---------- Per frame ----------
     let lastSlow = 0;
+    const STAND_EVERY = 240000, STAND_FOR = 8000;          // the standings by themselves: every 4 minutes, up for 8 seconds
     return {
         tick(now) {
             if (state.phase === 'countdown') bc.startOver = false;      // the start (or a standing restart): the drone shot again
@@ -497,8 +499,9 @@ export function createBroadcast(gp, api) {
             if (performance.now() - lastSlow > 500) {
                 lastSlow = performance.now();
                 header(); renderChips();
-                // The standings come up by themselves now and then, like the TV graphics do
-                if (!bc.standOpen && bc.started && performance.now() - bc.standAuto > 70000) { bc.standOpen = true; bc.standAuto = performance.now(); bc.autoClose = performance.now() + 12000; }
+                // The standings come up by themselves now and then, like the TV graphics do: briefly, every few minutes
+                // (the clock restarts whenever they're opened or closed by hand)
+                if (!bc.standOpen && bc.started && performance.now() - bc.standAuto > STAND_EVERY) { bc.standOpen = true; bc.standAuto = performance.now(); bc.autoClose = performance.now() + STAND_FOR; }
                 if (bc.autoClose && performance.now() > bc.autoClose) { bc.standOpen = false; bc.autoClose = 0; }
                 drawStandings();
             }

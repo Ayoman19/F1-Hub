@@ -3451,21 +3451,22 @@ function render(track, now) {
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.6);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    if (state.pip && !gfxOff) drawPip(track, now);
+    if (state.pip) drawPip(track, now);                 // (it stays on the clean feed too: a tap hides the graphics, not the second camera)
     drawMinimap(track);
 }
 
-/** Where the picture in picture goes: [x, y, w, h]. On a phone it's small and tucked into the top right corner
- *  (race-mobile.css lays the graphics out around it with the same sizes: 22vw sideways, 38vw upright). */
+/** Where the picture in picture goes: [x, y, w, h]. On a phone it's tucked into the top right corner, as big as the
+ *  graphics round it allow (race-mobile.css lays them out around it with the same sizes: 28vw sideways, 44vw upright). */
 function pipRect() {
-    const w = TOUCH ? clamp(W * (W > H ? 0.22 : 0.38), 120, 220) : clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
+    const w = TOUCH ? clamp(W * (W > H ? 0.28 : 0.44), 150, 270) : clamp(W * 0.34, 300, 560), h = Math.round(w * 0.6);
     return [W - w - (TOUCH ? Math.max(8, safeRight) : 16), TOUCH ? (W > H ? 8 : 84) : 16, w, h];
 }
+const PIP_ZOOM = TOUCH ? 1.8 : 1;   // a phone's mini player is a few inches wide: closer in, so the cars read
 
 /** Picture in picture (the broadcast's mini player): a small window following one car, top right. */
 function drawPip(track, now) {
     const p = state.pip, [x0, y0, w, h] = pipRect();
-    const c = p.car || p, z = p.z || 5.5;   // (a car, or a spot with its own zoom)
+    const c = p.car || p, z = (p.z || 5.5) * PIP_ZOOM;   // (a car, or a spot with its own zoom)
     const vr = Math.hypot(w, h) / 2 / z;
     ctx.save();
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.clip();
@@ -3477,17 +3478,19 @@ function drawPip(track, now) {
     drawTrack(track, c.x, c.y, 0, vr);
     for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr + 10) drawCar(o, o.out ? 0.55 : 1);
     if (state.scCar) drawCar(state.scCar, 1);
-    for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr) worldText(driverCode(o.name), o.x, o.y, 15 / z, '#fff', 0, 900);   // names a readable size whatever the zoom
+    for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 3 + 8 / z : 0), (TOUCH ? 10 : 15) / z, '#fff', 0, 900);   // names a readable size whatever the zoom (on a phone above the car, not over it)
     ctx.restore();
     ctx.save();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.stroke();
-    ctx.font = '900 13px "Titillium Web", sans-serif'; ctx.textBaseline = 'middle';
+    // the label: a smaller tag on a phone, so it doesn't hide the picture
+    const [fs, pad, bh] = TOUCH ? [10, 6, 17] : [13, 10, 22];
+    ctx.font = `900 ${fs}px "Titillium Web", sans-serif`; ctx.textBaseline = 'middle';
     let label = state.pip.label.toUpperCase();
     if (TOUCH) while (label.length > 4 && ctx.measureText(label).width > w - 34) label = label.slice(0, -2) + '…';
-    ctx.fillStyle = '#e10600'; ctx.fillRect(x0 + 10, y0 + 10, ctx.measureText(label).width + 14, 22);
+    ctx.fillStyle = '#e10600'; ctx.fillRect(x0 + pad, y0 + pad, ctx.measureText(label).width + 14, bh);
     ctx.fillStyle = '#fff';
-    ctx.fillText(label, x0 + 17, y0 + 21);
+    ctx.fillText(label, x0 + pad + 7, y0 + pad + bh / 2);
     ctx.restore();
 }
 

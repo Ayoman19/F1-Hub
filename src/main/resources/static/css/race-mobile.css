@@ -241,13 +241,13 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .bc-skipping { font-size: 1rem; width: max-content; max-width: 90vw; text-align: center; }
 }
 /* Landscape: everything round the edges, small. Banner top left with the tower under it, picture-in-picture top right
-   (race.js draws it clamp(120px, 22vw, 220px) wide) with the lower thirds under it, the map bottom right, one line of
+   (race.js draws it clamp(150px, 28vw, 270px) wide) with the lower thirds under it, the map bottom right, one line of
    commentary docked bottom left, the camera bar a slim strip along the bottom that slides away when left alone.
    The middle is the race. (--sl/--sr: clear of the notch, see the end of this file.) */
 @media (orientation: landscape) and (max-height: 540px) {
     .bc-head { left: var(--sl); top: 0.4rem; }
     .bc-focus { left: var(--sl); top: 1.95rem; font-size: 0.6rem; padding: 0.1rem 0.45rem; }
-    .bc-head, .bc-focus { max-width: calc(100% - clamp(120px, 22vw, 220px) - 1.5rem - var(--sl) - var(--sr)); }
+    .bc-head, .bc-focus { max-width: calc(100% - clamp(150px, 28vw, 270px) - 1.5rem - var(--sl) - var(--sr)); }
     body.broadcast .tower { top: 3.35rem; left: var(--sl); width: 7.6rem; max-height: calc(100% - 3.35rem - 7rem); }
     body.broadcast .tower li { grid-template-columns: 1rem 3px 1.9rem 0.6rem 1fr; gap: 0.25rem; padding: 0.04rem 0.4rem; font-size: 0.64rem; }
     body.broadcast .tower-head { padding: 0.2rem 0.45rem; }
@@ -257,7 +257,7 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .bc-feed { left: var(--sl); right: auto; bottom: 3.4rem; width: min(34vw, 270px); align-items: flex-start; transition: bottom 0.3s; }
     .bcf { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.62rem; }
     .bcf:first-child { animation: bc-feed-in 0.4s ease-out, bc-fade 0.6s ease-in 4s forwards; }
-    .bc-lower { left: auto; right: var(--sr); bottom: auto; top: calc(clamp(120px, 22vw, 220px) * 0.6 + 14px); transform: none; max-width: min(22vw, 200px); border-radius: 6px; }
+    .bc-lower { left: auto; right: var(--sr); bottom: auto; top: calc(clamp(150px, 28vw, 270px) * 0.6 + 14px); transform: none; max-width: min(22vw, 200px); border-radius: 6px; }
     .bc-lower .bcl-bar { width: 3px; }
     .bc-lower > div { padding: 0.15rem 0.45rem 0.2rem; }
     .bc-lower .bcl-tag { font-size: 0.48rem; letter-spacing: 0.12em; }
@@ -276,11 +276,11 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     body.bc-idle .bc-feed, body.bc-idle.broadcast .minimap { bottom: 0.4rem; }
     body.bc-idle.broadcast .tower { max-height: calc(100% - 3.35rem - 4rem); }
 }
-/* Portrait: banner across the top, a short tower left, picture-in-picture top right (38vw wide, 84px down) with a
+/* Portrait: banner across the top, a short tower left, picture-in-picture top right (44vw wide, 84px down) with a
    small map under it; commentary and lower thirds just above a two-row camera bar. The middle is the race. */
 @media (orientation: portrait) and (max-width: 600px) {
     body.broadcast .tower { top: 4.3rem; max-height: calc(100% - 4.3rem - 11.4rem); }
-    body.broadcast .minimap { top: calc(84px + clamp(120px, 38vw, 220px) * 0.6 + 8px); bottom: auto; width: 96px; height: 68px; }
+    body.broadcast .minimap { top: calc(84px + clamp(150px, 44vw, 270px) * 0.6 + 8px); bottom: auto; width: 96px; height: 68px; }
     body.broadcast .flag-banner { top: 2.2rem; left: auto; right: 0.5rem; transform: none; padding: 0.2rem 0.6rem; font-size: 0.64rem; letter-spacing: 0.08em; }
     .bc-tip { bottom: 7.3rem; }
     .bc-bar { flex-wrap: wrap; gap: 0.25rem; }

@@ -72,7 +72,8 @@ const LAYOUT = `(() => {
         // Onboard with the third car on the chip bar, then back to the TV feed
         await b.tap('#bcChips [data-follow="2"]');
         await sleep(300);
-        check(await b.eval(`document.querySelector('#bcChips [data-follow="2"]').classList.contains('on') && !document.getElementById('bcTv').classList.contains('on')`), 'tap a driver: onboard camera');
+        check(await b.eval(`document.querySelector('#bcChips [data-follow="2"]').classList.contains('on') && !document.getElementById('bcTv').classList.contains('on')`), 'tap a driver: onboard camera',
+            await b.eval(`[...document.querySelectorAll('#bcChips [data-follow], #bcTv')].map(c => (c.dataset.follow || 'tv') + (c.classList.contains('on') ? '*' : '')).join(' ') + ' idle=' + document.body.classList.contains('bc-idle') + ' ' + (document.querySelector('.bc-focus')?.textContent || '')`));
         await sleep(1500);
         await b.shot(`${OUT}/${tag}-4-onboard.png`);
         await wake();
