@@ -3957,6 +3957,15 @@ function updateHud(track, p, now) {
         : yellow ? ['sc', 'Yellow flag · ' + yellow.label] : null;
     flag.hidden = !flagNow;
     if (flagNow && flag.textContent !== flagNow[1]) { flag.className = 'flag-banner ' + flagNow[0]; flag.textContent = flagNow[1]; }
+    // Just under the lap timer, however tall that is just now (sector times, a penalty line): never behind it.
+    // (The broadcast has its own place for it, in its CSS)
+    if (flagNow && !broadcast) {
+        const box = document.querySelector('.hud-top-centre'), host = flag.offsetParent;
+        if (box && host) {
+            const top = Math.round(box.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 8) + 'px';
+            if (flag.style.top !== top) flag.style.top = top;
+        }
+    } else if (flag.style.top) flag.style.top = '';
     if (racing) {
         const order = sessionPositions();
         $('hudLap').textContent = `${clamp(me.laps + 1, 1, state.laps)}/${state.laps}`;
