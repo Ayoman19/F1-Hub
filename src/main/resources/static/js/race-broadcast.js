@@ -693,6 +693,7 @@ export function createBroadcast(gp, api) {
         bc.done = true;
         const order = sessionPositions();
         const winner = order[0];
+        if (!winner) return;                                       // (no cars: nothing to announce)
         say(`CHEQUERED FLAG! ${winner.name.toUpperCase()} WINS THE ${gp.raceName.toUpperCase()}!`, 'big');
         const leaderT = winner.finishTime;
         const rows = order.map((c, k) => ({

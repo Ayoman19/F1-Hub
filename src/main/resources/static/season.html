@@ -542,17 +542,26 @@
         // =========================================================
         //   Fetch drivers + teams + races
         // =========================================================
+        // The server sleeps when nobody's been on for a while (Render's free tier): the first requests can come back
+        // empty while it wakes up and loads its data. A season built from that has no teams, and every Grand Prix in
+        // it has no cars. So wait for the real thing, and never start a season without it
         let drivers, teams, races;
-        try {
-            [drivers, teams, races] = await Promise.all([
-                fetch('/api/drivers').then(r => r.json()),
-                fetch('/api/teams').then(r => r.json()),
-                fetch('/api/races').then(r => r.json())
-            ]);
-        } catch (err) {
-            document.getElementById('app').innerHTML =
-                `<div class="empty-state">Failed to load data. <a href="/" style="color:var(--red)">Go home</a></div>`;
-            return;
+        for (let attempt = 0; ; attempt++) {
+            try {
+                [drivers, teams, races] = await Promise.all([
+                    fetch('/api/drivers').then(r => r.json()),
+                    fetch('/api/teams').then(r => r.json()),
+                    fetch('/api/races').then(r => r.json())
+                ]);
+            } catch (err) { drivers = teams = races = null; }
+            if (drivers && drivers.length && teams && teams.length && races && races.length) break;
+            if (attempt >= 8) {
+                document.getElementById('app').innerHTML =
+                    `<div class="empty-state">Couldn't load the teams and drivers. <a href="/season" style="color:var(--red)">Try again</a> · <a href="/" style="color:var(--red)">Go home</a></div>`;
+                return;
+            }
+            document.getElementById('app').innerHTML = `<div class="empty-state">Waking the server up… one moment</div>`;
+            await new Promise(r => setTimeout(r, 2500));
         }
         drivers = (drivers || []).sort((a, b) => (a.position || 999) - (b.position || 999));
         teams = (teams || []).sort((a, b) => (a.position || 999) - (b.position || 999));
@@ -1027,8 +1036,21 @@
             t._timer = setTimeout(() => t.classList.remove('visible'), 2200);
         }
 
+        // A season saved while the server was still waking up has an empty line-up (no teams, no drivers), or names
+        // that aren't on the grid any more: deal the drivers out again, keeping the results so far
+        function repairLineup(state) {
+            if (!state || state.mode === 'assigning' || !state.lineup) return state;
+            const names = Object.entries(state.lineup);
+            const ok = names.length >= teams.length && names.every(([t, ds]) => teams.some(x => x.name === t) && ds.length === 2 && ds.every(d => drivers.some(x => x.name === d)));
+            if (ok) return state;
+            const { lineup, reserve } = autoAssign();
+            state.lineup = lineup; state.reserve = reserve;
+            saveState(state);
+            return state;
+        }
+
         function render() {
-            const state = loadState();
+            const state = repairLineup(loadState());
             navReset.style.display = state ? '' : 'none';
             if (!state) return renderLanding();
             if (state.mode === 'assigning') return renderAssign(state);

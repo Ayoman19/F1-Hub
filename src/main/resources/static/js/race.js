@@ -3,7 +3,7 @@
 // model tuned to real F1 numbers (power, drag, downforce-dependent grip, brakes).
 import { REAL, rounded, longAxis, polyHash, crowdTile, carParkTile, rowsTile, orchardTile, mowTile, rippleTile, TEAM, INK,
     drawBoat, drawUmbrella, drawWheel, drawCoaster, drawDome, drawBlimp, drawPool, LANDMARKS } from './race-scenery.js?v=2';
-import { createBroadcast } from './race-broadcast.js?v=37';
+import { createBroadcast } from './race-broadcast.js?v=38';
 
 // ---------- Car performance ----------
 // power in kW. The top speed sets each car's drag area so power and drag balance exactly there.
@@ -4691,6 +4691,11 @@ Promise.all([loadIndex().then(() => loaderCircuit(bootId)), loadDrivers()]).then
 }).then(async () => {
     if (!state.track) throw new Error('no circuit');
     if (!broadcastGp) { loader.done(); return; }                // the menu's up: nothing else to wait for
+    // (a season saved while the server was waking up had no teams: no cars, and a race that "finished" at once)
+    if (!broadcastGp.entries || !broadcastGp.entries.length) {
+        loader.fail('This Grand Prix has no cars on the grid. Open your season again: it will sort the line-up out.', ['← Back to my season', '/season']);
+        return;
+    }
     loader.step(4, 'Lining up the grid…');
     await nextPaint();
     document.body.classList.add('broadcast');
