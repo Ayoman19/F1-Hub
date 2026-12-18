@@ -761,3 +761,133 @@ body.broadcast .tower { max-height: calc(100% - 21rem); }
     padding: 1rem 1.6rem; font-weight: 900; font-size: 1.2rem; letter-spacing: 0.04em;
 }
 .bc-skipping[hidden] { display: none; }
+
+/* ----- Loading screen: up from the first paint until the race is on screen ----- */
+.race-loader {
+    --ld: 0.2;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    background:
+        radial-gradient(ellipse 70% 55% at 50% 115%, rgba(225, 6, 0, 0.28), transparent 70%),
+        radial-gradient(ellipse 60% 50% at 50% -10%, rgba(255, 255, 255, 0.05), transparent 70%),
+        var(--black);
+    color: var(--text);
+    transition: opacity 0.5s ease;
+}
+.race-loader[hidden] { display: none; }
+.race-loader.out { opacity: 0; pointer-events: none; }
+/* Speed streaks sweeping across, behind everything */
+.race-loader::before {
+    content: '';
+    position: absolute;
+    inset: -20% -50%;
+    background: repeating-linear-gradient(100deg, transparent 0 38px, rgba(255, 255, 255, 0.025) 38px 40px, transparent 40px 90px);
+    animation: ld-streaks 1.6s linear infinite;
+    pointer-events: none;
+}
+.race-loader.failed::before { animation: none; }
+@keyframes ld-streaks { to { transform: translateX(-90px); } }
+
+.ld-inner {
+    position: relative;
+    width: min(520px, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(0.8rem, 3vh, 1.6rem);
+    text-align: center;
+    animation: ld-in 0.4s ease-out;
+}
+@keyframes ld-in { from { opacity: 0; transform: translateY(12px); } }
+
+.ld-brand { display: flex; align-items: center; gap: 0.7rem; font-weight: 900; font-size: 1.4rem; letter-spacing: 0.02em; }
+.ld-brand .logo {
+    width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #ff2a1f 0%, var(--red) 50%, var(--red-dark) 100%);
+    box-shadow: 0 4px 12px rgba(225, 6, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.ld-brand .logo svg { width: 22px; height: 22px; display: block; }
+
+/* The circuit: the in-race intro card's look */
+.ld-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    width: 100%;
+    min-height: 6.5rem;
+    background: rgba(21, 21, 30, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.9rem 1.4rem;
+    text-align: left;
+}
+.ld-card img { height: 96px; width: auto; animation: ld-in 0.4s ease-out; }
+.ld-card h2 { font-size: 1.8rem; font-weight: 900; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.ld-card p { color: var(--text-dim); font-size: 0.9rem; }
+.ld-card p:empty { display: none; }
+
+/* Five start lights, one more for each step; the progress bar underneath creeps along between them */
+.ld-lights { display: flex; gap: 0.7rem; padding: 0.6rem 0.9rem; background: #0b0b10; border-radius: 10px; box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
+.ld-lights span { width: 2rem; height: 2rem; border-radius: 50%; background: #2a0d0d; box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8); transition: background 0.2s, box-shadow 0.2s; }
+.ld-lights span.on { background: radial-gradient(circle at 40% 35%, #ff6a5a, #e10600 60%, #8a0000); box-shadow: 0 0 18px rgba(255, 30, 0, 0.8); }
+/* (the next light to come on pulses while it waits) */
+.ld-lights span.on + span:not(.on) { animation: ld-wait 1s ease-in-out infinite; }
+@keyframes ld-wait { 50% { background: #5a1414; } }
+.race-loader.out .ld-lights span { background: #2a0d0d; box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8); }
+
+.ld-bar { position: relative; width: min(320px, 80%); height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.ld-bar i { position: absolute; inset: 0 auto 0 0; width: calc(var(--ld) * 100%); background: var(--red); border-radius: 2px; transition: width 0.35s ease; overflow: hidden; }
+.ld-bar i::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent); animation: ld-shine 1.1s ease-in-out infinite; }
+@keyframes ld-shine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+.ld-msg { font-weight: 700; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); }
+.ld-slow { color: var(--text-muted); font-size: 0.85rem; margin-top: -0.6rem; }
+.ld-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
+.ld-actions[hidden], .ld-slow[hidden] { display: none; }
+.ld-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Didn't load: the lights stay dark and the bar goes still */
+.race-loader.failed .ld-lights span { background: #2a0d0d; box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8); animation: none; }
+.race-loader.failed .ld-bar i { width: 100%; background: #5a1414; }
+.race-loader.failed .ld-bar i::after { display: none; }
+.race-loader.failed .ld-msg { color: #ff6a5a; text-transform: none; letter-spacing: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .race-loader::before, .ld-bar i::after, .ld-lights span.on + span:not(.on) { animation: none; }
+}
+
+/* Phones upright */
+@media (max-width: 600px) {
+    .ld-brand { font-size: 1.15rem; }
+    .ld-brand .logo { width: 32px; height: 32px; }
+    .ld-card { flex-direction: column; text-align: center; gap: 0.6rem; padding: 0.9rem 1rem; }
+    .ld-card img { height: 80px; }
+    .ld-card h2 { font-size: 1.4rem; }
+    .ld-card p { font-size: 0.82rem; }
+    .ld-lights { gap: 0.5rem; }
+    .ld-lights span { width: 1.6rem; height: 1.6rem; }
+    .ld-msg { font-size: 0.9rem; }
+}
+/* Short screens (a phone sideways): the card goes side by side and everything tightens up */
+@media (max-height: 500px) {
+    .ld-inner { gap: 0.6rem; width: min(560px, 100%); }
+    .ld-brand { font-size: 1.05rem; }
+    .ld-brand .logo { width: 28px; height: 28px; }
+    .ld-brand .logo svg { width: 17px; height: 17px; }
+    .ld-card { flex-direction: row; text-align: left; min-height: 0; padding: 0.6rem 1rem; }
+    .ld-card img { height: min(64px, 17vh); }
+    .ld-card h2 { font-size: 1.3rem; }
+    .ld-card p { font-size: 0.8rem; }
+    .ld-lights { padding: 0.45rem 0.7rem; gap: 0.45rem; }
+    .ld-lights span { width: 1.3rem; height: 1.3rem; }
+    .ld-msg { font-size: 0.85rem; }
+    .ld-slow { margin-top: -0.3rem; }
+}

@@ -16,11 +16,107 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css?v=14">
-    <link rel="stylesheet" href="/css/race.css?v=14">
+    <link rel="stylesheet" href="/css/race.css?v=15">
     <link rel="stylesheet" href="/css/mobile.css?v=1" media="(pointer: coarse)">
     <link rel="stylesheet" href="/css/race-mobile.css?v=3" media="(pointer: coarse)">
 </head>
 <body class="race-page">
+    <!-- Loading screen: up from the first paint until the circuit is built and the race is on screen (race.js drives it) -->
+    <div id="loader" class="race-loader" role="status" aria-live="polite">
+        <div class="ld-inner">
+            <div class="ld-brand">
+                <span class="logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 5 L10 12 L3 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M10 5 L17 12 L10 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+                        <path d="M17 5 L24 12 L17 19" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>
+                    </svg>
+                </span>
+                <span>F1 HUB</span>
+            </div>
+            <div class="ld-card">
+                <img id="ldMap" alt="" hidden>
+                <div>
+                    <span class="garage-eyebrow" id="ldEyebrow">Race</span>
+                    <h2 id="ldName">Getting ready</h2>
+                    <p id="ldMeta"></p>
+                </div>
+            </div>
+            <div class="ld-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="ld-bar" aria-hidden="true"><i></i></div>
+            <p class="ld-msg" id="ldMsg">Loading…</p>
+            <p class="ld-slow" id="ldSlow" hidden>Still loading. On a slow connection this can take a little while.</p>
+            <div class="ld-actions" id="ldActions" hidden>
+                <button type="button" id="ldRetry" class="primary-btn">↻ Try again</button>
+                <a id="ldBack" class="ghost-btn" href="/">← Home</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        // The loading screen's controller (window.raceLoader). Inline, so it's working before race.js has even arrived
+        (() => {
+            const $ = id => document.getElementById(id), el = $('loader');
+            let phase = 'loading', lit = 0, slowTimer = 0, stuckTimer = 0;
+            const watch = () => {
+                clearTimeout(slowTimer); clearTimeout(stuckTimer);
+                slowTimer = setTimeout(() => { $('ldSlow').hidden = false; }, 12000);
+                stuckTimer = setTimeout(() => { $('ldActions').hidden = false; }, 40000);    // still waiting, but a way out
+            };
+            const L = window.raceLoader = {
+                get up() { return phase === 'loading'; },
+                /** Progress: n of the five lights on (the last goes on as the race appears), and what's happening. */
+                step(n, msg) {
+                    if (phase !== 'loading') return;
+                    lit = Math.max(lit, n);
+                    el.style.setProperty('--ld', lit / 5);
+                    el.querySelectorAll('.ld-lights span').forEach((s, k) => s.classList.toggle('on', k < lit));
+                    if (msg) $('ldMsg').textContent = msg;
+                },
+                circuit(name, meta, eyebrow, map) {
+                    if (name) $('ldName').textContent = name;
+                    if (meta != null) $('ldMeta').textContent = meta;
+                    if (eyebrow) $('ldEyebrow').textContent = eyebrow;
+                    if (map) { $('ldMap').src = map; $('ldMap').hidden = false; }
+                },
+                /** Up again (a slow circuit change from the menu). */
+                show(msg) {
+                    phase = 'loading'; lit = 0;
+                    el.className = 'race-loader'; el.hidden = false;
+                    $('ldActions').hidden = true; $('ldSlow').hidden = true; $('ldMap').hidden = true; $('ldMeta').textContent = '';
+                    L.step(1, msg);
+                    watch();
+                },
+                /** Everything's ready: the last light, lights out, and away it fades. */
+                done() {
+                    if (phase === 'done') return;
+                    L.step(5, 'Lights out!');
+                    phase = 'done';
+                    clearTimeout(slowTimer); clearTimeout(stuckTimer);
+                    setTimeout(() => { if (phase !== 'done') return; el.classList.add('out'); setTimeout(() => { if (phase === 'done') el.hidden = true; }, 600); }, 280);
+                },
+                hide() { phase = 'done'; clearTimeout(slowTimer); clearTimeout(stuckTimer); el.hidden = true; },
+                /** It didn't work: say so, and offer another go (and a way back). */
+                fail(msg, back) {
+                    if (phase === 'done' && el.hidden) return;
+                    phase = 'failed';
+                    clearTimeout(slowTimer); clearTimeout(stuckTimer);
+                    el.className = 'race-loader failed'; el.hidden = false;
+                    $('ldMsg').textContent = msg || "Couldn't load the race.";
+                    $('ldSlow').hidden = true;
+                    $('ldActions').hidden = false;
+                    if (back) { $('ldBack').textContent = back[0]; if (typeof back[1] === 'function') $('ldBack').onclick = e => { e.preventDefault(); back[1](); }; else $('ldBack').href = back[1]; }
+                },
+            };
+            $('ldRetry').addEventListener('click', () => location.reload());
+            // A season Grand Prix: its name is known straight away
+            try {
+                const q = new URLSearchParams(location.search), gp = q.get('broadcast') && JSON.parse(localStorage.getItem('f1hub_live_gp'));
+                if (gp) { L.circuit(gp.raceName, '', `📺 Live · Round ${gp.round}`); $('ldBack').textContent = '← Back to my season'; $('ldBack').href = '/season'; }
+            } catch (e) {}
+            L.step(1, 'Loading the circuit…');
+            watch();
+        })();
+    </script>
     <nav class="navbar">
         <div class="container">
             <a href="/" class="brand">
@@ -326,6 +422,6 @@
     </main>
 
     <script src="/js/mobile.js?v=1" defer></script>
-    <script type="module" src="/js/race.js?v=33"></script>
+    <script type="module" src="/js/race.js?v=34" onerror="raceLoader.fail('Couldn\x27t load the race. Check your connection and try again.')"></script>
 </body>
 </html>

@@ -76,6 +76,10 @@ const minimap = $('minimap'), mctx = minimap.getContext('2d');
 const hud = $('hud'), menu = $('menu'), builderPanel = $('builder');
 const params = new URLSearchParams(location.search);
 const TOUCH = matchMedia('(pointer: coarse)').matches;      // a phone or a tablet: on-screen controls, a compact HUD
+// The loading screen (race.html's inline controller): five lights for the steps, gone once the race is on screen
+const loader = window.raceLoader || { up: false, step() {}, circuit() {}, show() {}, done() {}, hide() {}, fail() {} };
+/** One painted frame (or a moment, in a background tab where frames don't come). */
+const nextPaint = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 100); });
 
 // ---------- Helpers ----------
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -2979,12 +2983,13 @@ function drawStandShape(poly, colour, night) {
     tracePath(poly); ctx.strokeStyle = INK; ctx.lineWidth = 0.7; ctx.stroke();
 }
 
-function worldText(text, x, y, size, colour, camRot, weight = 700) {
+function worldText(text, x, y, size, colour, camRot, weight = 700, outline = 0) {
     ctx.save();
     ctx.translate(x, y); ctx.rotate(-camRot); ctx.scale(1, -1);
     ctx.fillStyle = colour;
     ctx.font = `${weight} ${size}px "Titillium Web", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (outline) { ctx.lineWidth = outline; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)'; ctx.strokeText(text, 0, 0); }
     ctx.fillText(text, 0, 0);
     ctx.restore();
 }
@@ -3478,7 +3483,8 @@ function drawPip(track, now) {
     drawTrack(track, c.x, c.y, 0, vr);
     for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr + 10) drawCar(o, o.out ? 0.55 : 1);
     if (state.scCar) drawCar(state.scCar, 1);
-    for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 3 + 8 / z : 0), (TOUCH ? 10 : 15) / z, '#fff', 0, 900);   // names a readable size whatever the zoom (on a phone above the car, not over it)
+    // Names a readable size whatever the zoom. On a phone: small, outlined so they still read, and just above the car, not over it
+    for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 2.8 + 5 / z : 0), (TOUCH ? 7 : 15) / z, '#fff', 0, TOUCH ? 800 : 900, TOUCH ? 2 / z : 0);
     ctx.restore();
     ctx.save();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
@@ -4063,18 +4069,34 @@ function renderTrackLists() {
         : '<p class="track-empty">Nothing drawn yet — make one below.</p>';
 }
 
-async function selectTrackById(id) {
+/** A circuit's centreline and scenery, fetched together (the boot starts this alongside the menu's own data). */
+function fetchTrack(id) {
+    return Promise.all([
+        fetch(`/tracks/${id}.json?v=2`).then(r => r.json()),
+        fetch(`/tracks/scenery/${id}.json?v=4`).then(r => r.ok ? r.json() : null).catch(() => null),
+    ]);
+}
+
+async function selectTrackById(id, fetching) {
     const mine = readJSON(STORAGE.tracks, []).find(t => t.id === id);
     if (mine) return selectTrack({ ...mine, custom: true });
+    // A change of circuit from the menu: the loading screen only if it's slow (no flash on a quick one)
+    const slow = loader.up ? 0 : setTimeout(() => { loader.show('Loading the circuit…'); loaderCircuit(id); }, 300);
     try {
-        const [def, scenery] = await Promise.all([
-            fetch(`/tracks/${id}.json?v=2`).then(r => r.json()),
-            fetch(`/tracks/scenery/${id}.json?v=4`).then(r => r.ok ? r.json() : null).catch(() => null),
-        ]);
+        const [def, scenery] = await (fetching || fetchTrack(id));
         def.scenery = scenery;
+        loader.step(3, 'Building the track…');
+        if (loader.up) await nextPaint();              // (let that show before the heavy lifting)
         selectTrack(def);
+        loader.step(4);
+        loaderCircuit(def.id, minimapBase && minimapBase.canvas.toDataURL());
+        if (slow) { clearTimeout(slow); if (loader.up) loader.done(); }
     }
-    catch { $('menuHint').textContent = 'Could not load that circuit.'; }
+    catch (e) {
+        $('menuHint').textContent = 'Could not load that circuit.';
+        if (slow) { clearTimeout(slow); if (loader.up) loader.fail("Couldn't load that circuit. Check your connection and try again.", ['Pick another circuit', () => loader.hide()]); }
+        else if (fetching) throw e;
+    }
 }
 
 function selectTrack(def) {
@@ -4245,6 +4267,7 @@ function frame(now) {
             if (broadcast) for (let k = 1; k < (state.bcSpeed || 1); k++) { timeWarp += dt * 1000; tick(dt, performance.now() + timeWarp, false); }
         }
         render(state.track, now);
+        if (loader.up && state.driving) loader.done();      // the race is on screen: away goes the loading screen
     }
     requestAnimationFrame(frame);
 }
@@ -4253,8 +4276,27 @@ loadPlayerCar();
 // A season Grand Prix sent over from the season page: straight onto the grid, on TV
 const broadcastGp = params.get('broadcast') ? readJSON('f1hub_live_gp', null) : null;
 let broadcast = null;
-Promise.all([loadIndex(), loadDrivers()]).then(() => selectTrackById((broadcastGp && broadcastGp.trackId) || params.get('track') || 'silverstone')).then(() => {
-    if (!broadcastGp || !state.track) return;
+/** The loading screen's circuit card: the name, country and length (and the map once it's built). */
+function loaderCircuit(id, map) {
+    const t = state.index.find(x => x.id === id) || (state.trackDef && state.trackDef.id === id && state.trackDef);
+    if (!t) return;
+    const built = state.track && state.trackDef && state.trackDef.id === id ? state.track : null;
+    const meta = [t.country, built ? `${(built.L / 1000).toFixed(2)} km · ${built.corners.length} corners` : t.length ? `${(t.length / 1000).toFixed(2)} km` : ''].filter(Boolean).join(' · ');
+    if (broadcastGp && id === broadcastGp.trackId) loader.circuit(broadcastGp.raceName, `${t.name} · ${meta}`, `📺 Live · Round ${broadcastGp.round}`, map);
+    else loader.circuit(t.name, meta, 'Race', map);
+}
+const bootId = (broadcastGp && broadcastGp.trackId) || params.get('track') || 'silverstone';
+// The circuit's files come down alongside the menu's (one wait on a phone's connection, not two)
+const bootFetch = readJSON(STORAGE.tracks, []).some(t => t.id === bootId) ? null : fetchTrack(bootId);
+bootFetch?.catch(() => {});
+Promise.all([loadIndex().then(() => loaderCircuit(bootId)), loadDrivers()]).then(() => {
+    loader.step(2, 'Loading the circuit…');
+    return selectTrackById(bootId, bootFetch);
+}).then(async () => {
+    if (!state.track) throw new Error('no circuit');
+    if (!broadcastGp) { loader.done(); return; }                // the menu's up: nothing else to wait for
+    loader.step(4, 'Lining up the grid…');
+    await nextPaint();
     document.body.classList.add('broadcast');
     state.mode = 'race'; state.laps = broadcastGp.laps; state.ai = 'hard'; state.bcSpeed = 1;
     broadcast = createBroadcast(broadcastGp, { state, sessionPositions, driverCode, fmtTime, escapeHtml, COMPOUNDS, $ });
@@ -4263,6 +4305,11 @@ Promise.all([loadIndex(), loadDrivers()]).then(() => selectTrackById((broadcastG
     setupSession();
     startDriving();
     if (TOUCH) { $('bcTip').hidden = false; setTimeout(() => { $('bcTip').hidden = true; }, 6000); }
+}).catch(e => {
+    console.error('race: loading failed', e);
+    if (state.driving) { loader.done(); return; }                // (whatever it was, the race is running)
+    const msg = state.track ? "Couldn't start the race." : "Couldn't load the circuit. Check your connection and try again.";
+    loader.fail(msg, broadcastGp ? ['← Back to my season', '/season'] : state.index.length ? ['Pick another circuit', () => loader.hide()] : ['← Home', '/']);
 });
 requestAnimationFrame(frame);
 
