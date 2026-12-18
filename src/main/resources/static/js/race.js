@@ -3,7 +3,7 @@
 // model tuned to real F1 numbers (power, drag, downforce-dependent grip, brakes).
 import { REAL, rounded, longAxis, polyHash, crowdTile, carParkTile, rowsTile, orchardTile, mowTile, rippleTile, TEAM, INK,
     drawBoat, drawUmbrella, drawWheel, drawCoaster, drawDome, drawBlimp, drawPool, LANDMARKS } from './race-scenery.js?v=2';
-import { createBroadcast } from './race-broadcast.js?v=16';
+import { createBroadcast } from './race-broadcast.js?v=37';
 
 // ---------- Car performance ----------
 // power in kW. The top speed sets each car's drag area so power and drag balance exactly there.
@@ -52,9 +52,9 @@ const SURFACE = {
     verge: { grip: 0.8, latCap: 1.6, rolling: 1.5, drag: 0.001, settle: 6 },
     grass: { grip: 0.5, latCap: 0.6, rolling: 2, drag: 0.0035, settle: 3 },
 };
-const WALL = { bounce: 0.2, friction: 0.45, dmgFrom: 4, dmgScale: 40 };
+const WALL = { bounce: 0.2, friction: 0.45, dmgFrom: 4, dmgScale: 22 };   // ~95 km/h square into the wall is terminal
 const BARRIER_HIT = 11, BARRIER_RED = 4;   // m/s into the wall that damages the barrier; cars in the barriers (within 30 s) for a red flag
-const CONTACT = { bounce: 0.25, friction: 0.35, inertia: 2200, dmgFrom: 4, dmgScale: 65 };   // inertia: yaw, kg·m², a 798 kg 5.4 × 1.9 m box
+const CONTACT = { bounce: 0.25, friction: 0.35, inertia: 2200, dmgFrom: 4, dmgScale: 40 };   // inertia: yaw, kg·m², a 798 kg 5.4 × 1.9 m box
 const WIDTH_SCALE = 1.4;                   // real circuits are drawn a touch wider than life so there's room to race
 // Tyres. Grip is relative to a new soft; `life` is the share of a long race (PIT.minLaps or more, when
 // tyres wear) a set lasts before it falls off the cliff. Shorter races are sprints on softs.
@@ -1049,7 +1049,7 @@ function pointInPoly(px, py, poly) {
 
 // ---------- Vehicle physics (shared by the player and the AI) ----------
 function aLatMax(v, spec, onTrack, damage = 0) {
-    const a = PHYS.g * (PHYS.latBase + PHYS.latAero * v * v) * spec.grip * (1 - 0.15 * damage);
+    const a = PHYS.g * (PHYS.latBase + PHYS.latAero * v * v) * spec.grip * (1 - 0.25 * damage);
     return onTrack ? a : Math.min(a, PHYS.g * SURFACE.grass.latCap);
 }
 
@@ -1073,6 +1073,7 @@ function hurt(c, amount, now) {
     if (amount > 0.2 && c.canRetire) state.incidents.push({ t: now, kind: 'hit' });   // race control is watching
     if (c.damage >= 1 && c.canRetire && !c.retired) {
         c.retired = true; c.retireTime = now; c.pullSide = Math.sign(c.p ? c.p.lat : 0) || 1;
+        c.wreck = true; c.clearAt = clearAt();                     // a crash: the car stays where it ends up
         state.incidents.push({ t: now, kind: 'retire' });
         if (c.isPlayer) setStatus('💥 Terminal damage. You\'re out (DNF)');
         else if (!state.player || !state.player.retired) setStatus(`❌ ${driverCode(c.name)} is out of the race`);
@@ -1089,9 +1090,25 @@ function steerTowards(c, track, offset, look) {
     c.ctrl.steer = clamp(delta / steerLock(av, aLatMax(av, c.spec, c.onTrack, c.damage)), -1, 1);
 }
 
-/** A retired car slows down, pulls off the racing line and parks, then stops counting for contact. */
+/** When the marshals will have a car cleared away: the leader 1.5 laps on from now. */
+function clearAt() {
+    const lead = state.order && state.order.find(o => !o.retired);
+    return (lead ? lead.progress || 0 : 0) + 1.5 * state.track.L;
+}
+
+/**
+ * A retired car. One that's crashed is a wreck: it slides to a stop wherever it ends up, and stays there (and
+ * stays solid while it's on the road) until the marshals clear it. A mechanical failure slows down, pulls off
+ * the racing line and parks, then stops counting for contact.
+ */
 function retiredControl(c, track, now) {
     const p = c.p, av = Math.abs(c.v);
+    if (c.wreck) {
+        c.ctrl.throttle = 0; c.ctrl.brake = 1; c.ctrl.steer = 0;
+        const edge = p.lat >= 0 ? p.wl : p.wr;
+        if (!c.out && av < 1 && Math.abs(p.lat) > edge + 1.5) c.out = true;      // off the road: out of the way
+        return;
+    }
     const edge = c.pullSide > 0 ? p.wl : p.wr, bar = c.pullSide > 0 ? track.barL[p.i] : track.barR[p.i];
     const park = Math.max(edge + 1, Math.min(edge + 6, bar - 2.5));
     const parked = Math.abs(p.lat) >= park - 1.5;
@@ -1147,9 +1164,14 @@ function stepVehicle(c, track, dt, now) {
             // The nose (or tail) that touched gets shoved back, yawing the car towards the wall's line
             const a = wrapAngle(c.h - Math.atan2(ty * Math.sign(vt || 1), tx * Math.sign(vt || 1)));
             c.w -= Math.sign(a) * Math.min(2.5, vn * 0.09);
-            if (vn > WALL.dmgFrom && now - c.lastHit > 250) {
+            // How bad: the speed into the wall, plus (once it's properly touching) a share of the speed along it,
+            // so grazing it at 300 km/h rips a corner off
+            // (in proportion to how hard it's pressed into the wall: kissing the barrier at Monaco costs a little, a
+            // real slide along it at speed takes a corner off)
+            const sev = vn + 0.25 * Math.abs(vt) * clamp((vn - 1.5) / 3, 0, 1);
+            if (sev > WALL.dmgFrom && now - c.lastHit > 250) {
                 c.lastHit = now;
-                hurt(c, (vn - WALL.dmgFrom) / WALL.dmgScale, now);
+                hurt(c, (sev - WALL.dmgFrom) / WALL.dmgScale, now);
                 // A proper hit (~40 km/h or more straight into it) bends the barrier: race control counts these
                 if (vn > BARRIER_HIT && c.canRetire && !c.isSC && !c.spectator)
                     state.incidents.push({ t: now, kind: 'barrier', car: c, where: nearCorner(track, p.i) });
@@ -1185,7 +1207,8 @@ function stepVehicle(c, track, dt, now) {
     const warm = (c.canRetire ? clamp(0.96 + 0.04 * Math.max(0, c.laps + p.s / track.L), 0.96, 1) : 1) * c.tyreK;
     c.warm = warm;
     const latMax = Math.min(aLatMax(av, spec, true, dmg) * warm, PHYS.g * surf.latCap);
-    const delta = ctrl.steer * steerLock(av, latMax);
+    // A damaged front end (the wing, the steering) doesn't bite: the same lock turns the car less. Understeer
+    const delta = ctrl.steer * steerLock(av, latMax) * (1 - 0.35 * dmg);
     let yaw = v / PHYS.wheelbase * Math.tan(delta);
     const longDemand = Math.abs(aBrk) + Math.max(0, aEng);
     const latAvail = latMax * Math.sqrt(Math.max(0.2, 1 - Math.pow(longDemand / (PHYS.tractionG * PHYS.g * 1.6), 2)));
@@ -1385,11 +1408,12 @@ function resolveCollisions(cars, now) {
         if (fresh && broadcast) broadcast.contact(a, b, -rel, now);
         a.lastTouch = b.lastTouch = now;
         // The stewards look at any proper hit the player makes: who was driving into whom along the contact
-        if (fresh && (a.isPlayer || b.isPlayer) && -rel > 6 && state.mode === 'race' && state.phase === 'running') {
-            const me = a.isPlayer ? a : b, o = a.isPlayer ? b : a, sg = a.isPlayer ? 1 : -1;     // (nx, ny) points from a to b
-            const [mvx, mvy] = carVel(me), [ovx, ovy] = carVel(o);
-            const mine = sg * (mvx * nx + mvy * ny), theirs = -sg * (ovx * nx + ovy * ny);
-            if (mine > theirs + 2 && !o.isSC) (state.contacts ||= []).push({ o, t: now, rel: -rel, dmg0: o.damage });
+        // (everyone's, the AI's included: whoever was driving into whom along the contact)
+        if (fresh && -rel > 6 && state.mode === 'race' && state.phase === 'running' && !a.isSC && !b.isSC && !a.spectator && !b.spectator) {
+            const [avx2, avy2] = carVel(a), [bvx2, bvy2] = carVel(b);
+            const intoB = avx2 * nx + avy2 * ny, intoA = -(bvx2 * nx + bvy2 * ny);     // (nx, ny) points from a to b
+            const by = intoB > intoA + 2 ? a : intoA > intoB + 2 ? b : null, o = by === a ? b : a;
+            if (by && !by.spinning) (state.contacts ||= []).push({ by, o, t: now, rel: -rel, dmg0: o.damage });
         }
         const raN = rax * ny - ray * nx, rbN = rbx * ny - rby * nx;
         const jn = -(1 + CONTACT.bounce) * rel / (2 / m + raN * raN / I + rbN * rbN / I);
@@ -1403,10 +1427,12 @@ function resolveCollisions(cars, now) {
         // The tyres fight rotation: a shove along a car's length (rear-ender, nose into a gearbox) barely
         // turns it, while one from the side (into the rear wheel) turns it fully and can spin it.
         const sideOn = c => 0.25 + 0.75 * Math.abs(-Math.sin(c.h) * nx + Math.cos(c.h) * ny);
-        a.w -= clamp((rax * Jy - ray * Jx) / I * sideOn(a), -2.5, 2.5);
-        b.w += clamp((rbx * Jy - rby * Jx) / I * sideOn(b), -2.5, 2.5);
+        a.w -= clamp((rax * Jy - ray * Jx) / I * sideOn(a) * 0.8, -2.2, 2.2);
+        b.w += clamp((rbx * Jy - rby * Jx) / I * sideOn(b) * 0.8, -2.2, 2.2);
         if (fresh) {
-            const d = (-rel - CONTACT.dmgFrom) / CONTACT.dmgScale;
+            // F1 cars are fragile: a proper hit breaks a wing, a big one (~60 km/h closing and up) finishes both
+            const d = (-rel - CONTACT.dmgFrom) / 30 + Math.max(0, -rel - 12) / 8;
+            a.lastHitRel = b.lastHitRel = -rel;                               // (for checking a crash afterwards)
             if (d > 0) { hurt(a, d, now); hurt(b, d, now); }
             // An AI that gets hit learns to leave more room, and settles down before trying anything
             for (const [me, other] of [[a, b], [b, a]]) if (me.brain) {
@@ -1554,18 +1580,22 @@ function makeBrain(c, track, gridSide) {
         factor: new Float32Array(track.corners.length).fill(1), corner: -1, trouble: false, learned: 0,
         moveSide: 0, moveUntil: 0, moveKind: '', patience: 2, wary: 0,
         // Everyone's a racer; some are menaces. Pace comes in waves (pushing, then saving the tyres), so they keep catching each other.
-        aggression: 0.55 + 0.45 * rnd(), consistency: 0.55 + 0.45 * rnd(),
+        aggression: 0.75 + 0.25 * rnd(), consistency: 0.55 + 0.45 * rnd(),
         wavePeriod: 35 + 50 * rnd(), wavePhase: rnd() * 2 * Math.PI,
         // Reaction 0.2-0.3 s like the real grid (the odd one asleep); launch mostly clean, sometimes wheelspin
         react: live() < 0.06 ? 0.35 + 0.15 * live() : 0.2 + 0.1 * live(),
         launch: live() < 0.12 ? 0.7 : 0.92 + 0.08 * live(),
         // Off the line everyone picks a lane for the run to turn 1 instead of queueing on the racing line
         // (on your own side of the grid, so nobody swaps sides straight across someone's nose)
-        lane: gridSide * (0.3 + 0.45 * live()) * w, gridLat: gridSide * 2.8,
+        // (a drift, not a dash for the walls: most stay near their grid column, nobody goes within 3.5 m of the edge)
+        lane: gridSide * Math.min((0.1 + 0.35 * live()) * w, Math.max(2.8, w - 3.5)), gridLat: gridSide * 2.8,
         defended: -1, attackCorner: -1, mistake: null, mistakes: 0,
         // racecraft: frustration stuck behind someone, the corner a dive-bomb was weighed up for, a switchback in progress,
         // and a grudge after being passed by the player
         stuckT: 0, diveCorner: -1, switchCorner: -1, switchFrom: null, switchExit: false, revengeUntil: 0, youAhead: null,
+        // mood: anger builds every time they're passed (faster if it keeps happening) and cools over a minute or so;
+        // rage: when the red mist last sent them up the inside
+        anger: 0, mood: 0, pos: 0, lastPos: 0, startPos: 0, passedAt: [], rage: 0, rageCorner: -1,
         lineStyle: (rnd() - 0.5) * 0.4, lineBias: (rnd() - 0.5) * 1.6,
     };
 }
@@ -1613,7 +1643,26 @@ function aiControl(c, track, cars, dt, now) {
     const chaos = clamp(1 - Math.max(0, lapsDone) / 2, 0.15, 1);
     // ...and nobody settles for second on the last lap
     const lastLaps = state.mode === 'race' && state.laps - (c.laps + p.s / track.L) < 1.5;
-    const aggr = clamp(brain.aggression + 0.1 * chaos + (now < brain.revengeUntil ? 0.2 : 0) + (lastLaps ? 0.25 : 0), 0, 1);
+    // Mood. Passed on track: angrier, more so if it keeps happening. Way down on where they started: fuming.
+    // Leading: happy, content, a calmer drive. (A pit stop's places don't count: the count restarts after it.)
+    if (state.mode === 'race' && state.phase === 'running' && !c.finished) {
+        const pos = state.order.indexOf(c) + 1;
+        if (c.pit || pos < 1) brain.lastPos = 0;
+        else {
+            brain.startPos ||= pos;
+            if (brain.lastPos && pos > brain.lastPos) {
+                brain.passedAt = brain.passedAt.filter(t => now - t < 30000);
+                brain.passedAt.push(now);
+                brain.anger = Math.min(1.6, brain.anger + Math.min(2, pos - brain.lastPos) * (0.1 + 0.09 * (brain.passedAt.length - 1)));
+            } else if (brain.lastPos && pos < brain.lastPos) brain.anger = Math.max(0, brain.anger - 0.08);
+            brain.lastPos = brain.pos = pos;
+        }
+    }
+    brain.anger = Math.max(0, brain.anger - 0.022 * dt);
+    const fume = clamp((brain.pos - brain.startPos - 4) / 6, 0, 1);
+    const mood = brain.mood = brain.pos === 1 ? -0.5 : Math.min(1.6, brain.anger + 0.7 * fume);
+    const aggr = clamp(brain.aggression + 0.1 * chaos + (now < brain.revengeUntil ? 0.2 : 0) + (lastLaps ? 0.25 : 0)
+        + 0.35 * Math.max(0, mood) - (mood < 0 ? 0.25 : 0), 0, 1.2);
 
     const look = 8 + 0.4 * av;
     const iAhead = indexAt(track, wrapS(track, p.s + look));
@@ -1652,8 +1701,9 @@ function aiControl(c, track, cars, dt, now) {
         if (ds > 0 && ds <= scan && inLane && (!blocker || ds < blocker.ds)) blocker = { o, ds, dLat };
         if (ds < 0 && ds > -14 && Math.abs(dLat) < 4.5 && o.v > c.v - 2 && (!chaser || ds > chaser.ds)) chaser = { o, ds, dLat };
     }
-    // Lap 1 is elbows out: everyone runs nose to tail (but not into the back of each other)
-    const follow = (5 + 6 * (1 - aggr)) * (1 - 0.35 * chaos) + brain.wary * 3;
+    // Lap 1 is elbows out: everyone runs nose to tail (but not into the back of each other). ds is centre to
+    // centre and a car is 5.4 m long, so the gap starts at 6.2 m, plus a little more the faster we're going
+    const follow = 6.2 + (1 + 4 * Math.max(0, 1 - aggr)) * (1 - 0.35 * chaos) + 0.02 * av + brain.wary * 3;
     const moving = brain.moveSide !== 0 && now < brain.moveUntil;
     if (!moving) { brain.moveSide = 0; brain.moveKind = ''; }
     const commit = (side, ms, kind) => { brain.moveSide = side; brain.moveUntil = now + ms; brain.moveKind = kind; };
@@ -1678,7 +1728,16 @@ function aiControl(c, track, cars, dt, now) {
             const roomL = p.wl - o.p.lat, roomR = p.wr + o.p.lat;
             const insideOpen = ahead && (ahead.dir > 0 ? roomL : roomR) > 3.2;
             const bigStop = ahead && c.profile[indexAt(track, wrapS(track, p.s + ahead.d + 10))] < 0.62 * c.v;
-            if (ahead && brain.diveCorner !== ahead.k && ds < 26 && ahead.d < 120 && insideOpen && bigStop && c.v > o.v - 1) {
+            if (mood > 1 && ahead && brain.rageCorner !== ahead.k && ds < 45 && ahead.d < 170 && ahead.d > 25) {
+                // Red mist: fuming, and going for it from miles back, up the inside whether the door's open or
+                // not, or round the outside. Braking ridiculously late. Then they've let it out
+                brain.rageCorner = ahead.k;
+                if (Math.random() < 0.55) {
+                    commit(insideOpen || Math.random() < 0.65 ? ahead.dir : -ahead.dir, ahead.d / Math.max(av, 10) * 1000 + 2200, 'dive');
+                    brain.target = o; brain.attackCorner = ahead.k; brain.rage = now;
+                    brain.anger = Math.max(0, brain.anger - 0.45);
+                }
+            } else if (ahead && brain.diveCorner !== ahead.k && ds < 26 && ahead.d < 120 && insideOpen && bigStop && c.v > o.v - 1) {
                 // Dive-bomb: late, up the inside of a big stop, if they've left the door open. Weighed up once a corner.
                 brain.diveCorner = ahead.k;
                 if (Math.random() < 0.2 + 0.5 * keen) {
@@ -1708,7 +1767,8 @@ function aiControl(c, track, cars, dt, now) {
         if (!alongside && !c.onTrack && !o.onTrack && o.v < 4) vCap = Math.min(vCap, 6);   // in the run-off: creep round them
         else if (!alongside) {
             const ov = Math.max(0, o.v), room = ds - follow;
-            const dec = ov < 2 ? 12 : SAFE.mine * (1 + 0.3 * chaos * aggr);   // a stopped car: no downforce to brake with at walking pace
+            // (the braver they are, the harder they trust their own brakes to be: right up behind into the braking zone)
+            const dec = ov < 2 ? 12 : SAFE.mine * (1 + 0.25 * Math.min(1, aggr));   // a stopped car: no downforce to brake with at walking pace
             // A car braking for a corner only slows to the corner's speed (less a margin), not to a stop, so
             // there's no need to hang back as if it might; one that's in trouble might stop dead.
             let vFloor = 0;
@@ -1798,21 +1858,39 @@ function aiControl(c, track, cars, dt, now) {
     if (brain.moveKind === 'attack' && ahead && ahead.k === brain.attackCorner) speedK *= 1 + 0.05 * aggr;
     if (state.mode === 'race' && sinceGo > 20) speedK *= 1 + 0.007 * Math.sin(now / 1000 * 2 * Math.PI / brain.wavePeriod + brain.wavePhase);
     // A dive-bomb brakes a lot later, and keeps it in all the way to the apex. Sometimes too late.
-    if (brain.moveKind === 'dive' && ((ahead && ahead.k === brain.attackCorner) || ci === brain.attackCorner)) speedK *= 1.06 + 0.06 * aggr;
+    if (brain.moveKind === 'dive' && ((ahead && ahead.k === brain.attackCorner) || ci === brain.attackCorner)) speedK *= 1.06 + 0.06 * aggr + (now - brain.rage < 5000 ? 0.05 : 0);
     // Safety car: no racing. Catch the queue up, then hold station behind it. Once it's gone in, the
     // leader backs the pack up and goes for it ~250 m from the line.
     if (state.sc) {
         if (['attack', 'defend', 'dive', 'switch'].includes(brain.moveKind)) { brain.moveSide = 0; brain.moveKind = ''; brain.target = null; brain.switchExit = false; }
         offset = lerp(offset, myLine, 0.5);
-        if (!blocker || blocker.ds > 120) {
-            const leading = state.order[0] === c;
-            speedK *= state.sc.phase === 'restart' && leading ? (wrapS(track, -p.s) < 250 ? 1 : 0.6) : 0.8;
-        }
+        const k = state.order.indexOf(c), leading = k === 0;
+        const o = k > 0 ? state.order[k - 1] : state.sc.phase !== 'restart' ? state.scCar : null;
+        const gap = o && o.p ? wrapS(track, o.p.s - p.s) : Infinity, want = o && o.isSC ? 30 : 12;
+        const catching = gap > want + 10 && gap < 300;                       // strung out: no SC slowdown till it's closed up
+        if ((!blocker || blocker.ds > 120) && !catching) speedK *= state.sc.phase === 'restart' && leading ? (wrapS(track, -p.s) < 250 ? 1 : 0.6) : 0.8;
+        // The rules: hold station behind the car ahead in the order (no passing, whichever lane, except a car
+        // pitting or crawling), closing up to ~12 m; the leader within ~30 m of the safety car (ten car
+        // lengths). At the restart the leader sets the pace and nobody passes before the line
+        if (o && !c.pit && !o.pit && !o.retired && (o.isSC || (o.v > 8 && !o.spinning)) && gap < 300)
+            vCap = Math.min(vCap, Math.max(0, o.v + (gap - want) * 0.6));
     }
-    if (state.red) vCap = Math.min(vCap, 25);                                      // red flag: slow, back to the pits
+    if (state.red) {                                                               // red flag: slow, back to the pits, in order
+        vCap = Math.min(vCap, 25);
+        const k = state.order.indexOf(c), o = k > 0 ? state.order[k - 1] : null;
+        const gap = o && o.p ? wrapS(track, o.p.s - p.s) : Infinity;
+        if (o && gap < 80 && !o.retired && !o.pit && !c.pit && o.v > 3 && !o.spinning) vCap = Math.min(vCap, Math.max(0, o.v + (gap - 15) * 0.6));
+    }
     if (state.vsc) {                                                               // virtual safety car: everyone to the delta
         speedK *= 0.62;
         if (['attack', 'defend', 'dive', 'switch'].includes(brain.moveKind)) { brain.moveSide = 0; brain.moveKind = ''; brain.target = null; brain.switchExit = false; }
+        // ...and no passing: catch the car ahead and you hold station ~15 m behind it at its speed. Only a car
+        // crawling or stopped (a wreck, one limping to the pits) can be passed
+        // (the car ahead in the running order, whichever lane it's in)
+        const k = state.order.indexOf(c), o = k > 0 ? state.order[k - 1] : null;
+        const gap = o && o.p ? wrapS(track, o.p.s - p.s) : Infinity;
+        if (o && gap < 80 && !o.retired && !o.pit && !c.pit && o.v > 12 && !o.spinning)
+            vCap = Math.min(vCap, Math.max(0, o.v + (gap - 15) * 0.6));
     }
     for (const y of state.yellows || []) {                                         // yellow flag up the road: lift, and no passing there
         const d = wrapS(track, y.s - p.s);
@@ -1832,7 +1910,7 @@ function aiControl(c, track, cars, dt, now) {
     // Mistakes: more likely early on, under pressure, and for the less consistent drivers
     const braking = ctrl.brake > 0.4 && av > 35;
     if (!brain.mistake && (ci >= 0 || braking) && sinceGo > 3) {
-        const rate = 0.045 * (1 - brain.consistency + 0.05) * (0.4 + 0.5 * chaos) * (chaser ? 1.6 : 1) * (brain.moveKind === 'dive' ? 4 : 1);
+        const rate = 0.045 * (1 - brain.consistency + 0.05) * (0.4 + 0.5 * chaos) * (chaser ? 1.6 : 1) * (brain.moveKind === 'dive' ? 4 : 1) * (1 + Math.max(0, brain.mood)) * (brain.mood < 0 ? 0.6 : 1);
         if (Math.random() < rate * dt) {
             const kind = braking ? 'lockup' : Math.random() < 0.55 ? 'wide' : 'snap';
             // a driver error you can see: a lock-up that goes deep into the run-off, a car off over the kerb, a snap that can spin it
@@ -1843,8 +1921,13 @@ function aiControl(c, track, cars, dt, now) {
     }
     if (brain.mistake) {
         if (now > brain.mistake.until) brain.mistake = null;
-        else if (brain.mistake.kind === 'lockup') speedK *= 1.22;                                          // braked far too late: straight on
-        else if (brain.mistake.kind === 'wide') offset = -Math.sign(kA || 1) * (Math.max(p.wl, p.wr) + 2.5);   // off over the kerb
+        else {
+            // How much room there is past the white line on the outside before the wall: an error that goes deep at
+            // Albert Park is a moment on the kerb at Monaco, not a car in the barrier every lap
+            const out = -Math.sign(kA || 1), w = out > 0 ? p.wl : p.wr, room = (out > 0 ? track.barL[p.i] : track.barR[p.i]) - w;
+            if (brain.mistake.kind === 'lockup') speedK *= room > 8 ? 1.22 : room > 4 ? 1.14 : 1.08;            // braked far too late: straight on
+            else if (brain.mistake.kind === 'wide') offset = out * (w + clamp(room - 1.5, 0, 2.5));             // off over the kerb, as far as there's room
+        }
     }
 
     // Off the track: rejoin just inside the white line (not across to the racing line), and only
@@ -1854,6 +1937,9 @@ function aiControl(c, track, cars, dt, now) {
         const side = Math.sign(p.lat) || 1;
         offset = side * ((side > 0 ? p.wl : p.wr) - 1.2);
         waitForGap = trafficComing(track, c, cars, p.s, 160);
+        // Well out in the run-off or down an escape road: back off and come back to the track, don't treat it as a
+        // road to drive down
+        if (Math.abs(p.lat) - (side > 0 ? p.wl : p.wr) > 3) vCap = Math.min(vCap, 20);
     }
     // Awareness: project every nearby car 1.6 s ahead relative to us (in the track's frame, so a car
     // sliding or rejoining sideways counts). If we're on course to touch: match its speed if it's
@@ -1884,7 +1970,7 @@ function aiControl(c, track, cars, dt, now) {
         if (Math.abs(p.lat) > lim) speedK *= 0.9;                       // nowhere to go: scrub speed instead
     }
     // Lateral target changes at a sane rate — no darting (unless it's to get out of the way)
-    const maxStep = (evade ? 5 : 2.5) * dt;
+    const maxStep = (evade ? 5 : !c.onTrack ? 8 : 2.5) * dt;          // (off the track: head back without dawdling)
     c.lineOffset += clamp(offset - c.lineOffset, -maxStep, maxStep);
     // ...and never into a car that's alongside: hold our line until they're clear
     // (2.7 m centre to centre leaves ~80 cm between wheels; closer than that and we edge away)
@@ -1894,14 +1980,15 @@ function aiControl(c, track, cars, dt, now) {
     const alpha = wrapAngle(Math.atan2(ty - c.y, tx - c.x) - c.h);
     const delta = Math.atan2(2 * PHYS.wheelbase * Math.sin(alpha), look);
     // A smooth driver never asks for more grip than there is: full lock would ask for 130%, so cap at ~100%
-    ctrl.steer = clamp(delta / steerLock(av, aLatMax(av, c.spec, c.onTrack, c.damage)), -0.78, 0.78);
+    // (with a damaged front it winds on more lock to make up for the understeer, as far as the lock goes)
+    ctrl.steer = clamp(delta / (steerLock(av, aLatMax(av, c.spec, c.onTrack, c.damage)) * (1 - 0.35 * c.damage)), -0.78, 0.78);
     const iSpeed = indexAt(track, wrapS(track, p.s + 3 + av * 0.06));     // just ahead: reacts in time without braking early
     const cs = track.cornerOf[iSpeed];
     const learned = cs >= 0 ? brain.factor[cs] : 1;
     const coldK = c.profile[iSpeed] < 0.97 * c.vMax ? Math.sqrt(c.warm || 1) : 1;      // corner speed goes with √grip
     // Grip on the day: worn tyres or a bent car turn some flat-out bends (Monaco's tunnel) into corners.
     // Look up the road and keep to what the grip allows there, braking in time for it.
-    const gripFull = c.spec.grip * AI_GRIP * c.skill, gripNow = gripFull * (c.warm || 1) * (1 - 0.15 * c.damage);
+    const gripFull = c.spec.grip * AI_GRIP * c.skill, gripNow = gripFull * (c.warm || 1) * (1 - 0.25 * c.damage) * (1 - 0.35 * c.damage);   // (a bent front end doesn't turn in: plan for the understeer too)
     let vGrip = Infinity;
     // (real corners already slow down with the grip, via coldK: this is only for bends taken at top speed)
     if (gripNow < gripFull * 0.995) for (let d = 0; d <= 120; d += 15) {
@@ -1911,7 +1998,7 @@ function aiControl(c, track, cars, dt, now) {
         if (k < 1e-4 || den <= 0) continue;
         vGrip = Math.min(vGrip, Math.sqrt(PHYS.g * PHYS.latBase * gripNow / den + 2 * 30 * d));
     }
-    const vT = Math.min(c.profile[iSpeed] * towBoost(c, iSpeed) * learned * speedK * coldK * (1 - 0.2 * c.damage), vCap, vGrip);
+    const vT = Math.min(c.profile[iSpeed] * towBoost(c, iSpeed) * learned * speedK * coldK * Math.sqrt((1 - 0.25 * c.damage) * (1 - 0.35 * c.damage)) * (1 - 0.1 * c.damage), vCap, vGrip);
     if (window.__aiDebug) c.dbg = { prof: c.profile[iSpeed], vCap, vGrip, speedK, coldK, learned, blocker: blocker && blocker.ds, kind: brain.moveKind, evade };
     // Less confident drivers feed the power in more gently out of slow corners
     const exitCap = brain.switchExit || c.v >= 0.7 * c.vMax ? 1 : clamp(0.55 + 0.45 * c.skill, 0.85, 1);
@@ -1925,9 +2012,20 @@ function aiControl(c, track, cars, dt, now) {
         ctrl.brake = waitForGap && av > 1 ? 0.6 : 0;
     }
     if (c.finished) ctrl.throttle = Math.min(ctrl.throttle, 0.4);
-    // Properly stuck (beached, or nose-in against a wall) for a while: last resort, a marshal's push
+    // Properly stuck (beached, or nose-in against a wall): no teleports in a race. Reverse out with opposite lock
+    // and go again, a few times if need be; still stuck after ~18 s and they're beached, out of the race (the car
+    // stays where it is, off the road, for the marshals). Outside a race (practice, qualifying) the old marshal's push
     c.stuck = !c.onTrack && av < 2 && !waitForGap ? (c.stuck || 0) + dt : 0;
-    if (c.stuck > 6 && recoverVehicle(track, c, cars)) c.stuck = 0;
+    c.beachedT = !c.onTrack && av < 6 && !waitForGap ? (c.beachedT || 0) + dt : Math.max(0, (c.beachedT || 0) - dt);
+    if (!c.canRetire) { if (c.stuck > 6 && recoverVehicle(track, c, cars)) c.stuck = 0; }
+    else if (c.stuck > 5 && !(now < (brain.reverseUntil || 0))) { brain.reverseUntil = now + 2200; brain.reverseSteer = -(Math.sign(ctrl.steer) || 1); c.stuck = 0; }
+    if (now < (brain.reverseUntil || 0)) { ctrl.throttle = 0; ctrl.brake = 1; ctrl.steer = brain.reverseSteer; }   // (braking at a standstill is reverse)
+    if (c.canRetire && !c.retired && c.beachedT > 18) {
+        c.retired = true; c.retireTime = now; c.pullSide = Math.sign(p.lat) || 1; c.wreck = true; c.out = true;
+        c.dnfCause = 'Beached'; c.clearAt = clearAt();
+        state.incidents.push({ t: now, kind: 'retire' });
+        setStatus(`❌ ${driverCode(c.name)} is beached and out of the race`);
+    }
 }
 
 /** A car at least half a lap ahead in the race that's within `range` metres behind on the road: it's lapping us. */
@@ -2157,14 +2255,15 @@ function scControl(c, track) {
 const FAILURES = ['Engine failure', 'Gearbox failure', 'Hydraulics failure', 'Power unit problem', 'Brake failure', 'Electrical problem'];
 function raceControl(now) {
     const track = state.track;
-    if (state.red) { if (now - state.red.since > (state.red.repair ? 7000 : 3500)) redFlagRestart(now); return; }
+    if (state.red) { if (now - state.red.since > (state.red.repair || state.red.blocked ? 7000 : 3500)) redFlagRestart(now); return; }
+    clearWrecks();
     const lead = state.order.find(c => !c.retired && !c.finished);
     // Mechanical failures: the car limps off and stops
     for (const c of state.cars) {
         if (!c.failAt || c.retired || c.finished || c.pit || !c.p) continue;
         if ((c.laps + c.p.s / track.L) / state.laps < c.failAt) continue;
         c.failAt = null;
-        c.retired = true; c.retireTime = now; c.pullSide = Math.sign(c.p.lat) || 1;
+        c.retired = true; c.retireTime = now; c.pullSide = Math.sign(c.p.lat) || 1; c.clearAt = clearAt();
         c.dnfCause = FAILURES[Math.floor(Math.random() * FAILURES.length)];
         state.incidents.push({ t: now, kind: 'retire', mech: true });
         setStatus(`❌ ${driverCode(c.name)} has stopped: ${c.dnfCause.toLowerCase()}`);
@@ -2188,11 +2287,28 @@ function raceControl(now) {
     // The virtual safety car: one car out (and nothing bigger). Everyone to the delta, no overtaking.
     const vsc = state.vsc;
     if (vsc) {
-        for (const c of state.cars) if (c.retired && c.out && !c.cleared && now - vsc.since > 5000) c.cleared = true;
+        clearWrecks();
         if (vsc.phase === 'on' && now - vsc.since > 20000 && state.cars.every(c => !c.retired || c.cleared)) { vsc.phase = 'ending'; vsc.endAt = now + 4000; setStatus('🟡 VSC ending'); }
         if (vsc.phase === 'ending' && now > vsc.endAt) { state.vsc = null; state.scEnded = now; state.greenUntil = now + 3000; setStatus('🟢 GREEN FLAG! Racing again'); }
     }
     const recent = (kind, ms) => state.incidents.filter(e => e.kind === kind && now - e.t < ms && e.t > state.scEnded).length;
+    // Track blocked: four or more cars stopped or wrecked within 150 m of each other for a few seconds. Nobody can
+    // get through: red flag
+    const stuck = state.cars.filter(c => c.p && !c.pit && !c.spectator && !c.isSC && !c.cleared && !c.out && (c.retired || Math.abs(c.v) < 3) && !c.finished);
+    let blocked = 0;
+    for (const a of stuck) blocked = Math.max(blocked, stuck.filter(b => Math.abs(wrapS(track, b.p.s - a.p.s + track.L / 2) - track.L / 2) < 150).length);
+    if (blocked >= 4 && state.phase === 'running' && now - state.goAt > 8000) {
+        state.blockedSince ??= now;
+        if (now - state.blockedSince > 3000) {
+            state.blockedSince = null;
+            state.red = { since: now, order: sessionPositions(), blocked: true };
+            setStatus('🔴 RED FLAG! The track is blocked');
+            return;
+        }
+    } else state.blockedSince = null;
+    // A wreck sitting on the road: that's a full safety car, not a VSC
+    const onRoad = state.cars.some(c => c.retired && c.wreck && !c.out && !c.cleared);
+    if (onRoad && !state.sc && now - state.scEnded > 3000) { state.vsc = null; deploySafetyCar(now); }
     // Barrier repairs: four or so different cars in the barriers in a short time and the marshals need the track
     const inBarrier = state.incidents.filter(e => e.kind === 'barrier' && now - e.t < 30000 && e.t > state.scEnded);
     const wrecked = new Set(inBarrier.map(e => e.car));
@@ -2217,7 +2333,7 @@ function raceControl(now) {
     if (state.scCar && state.scCar.gone) state.scCar = null;
     const sc = state.sc;
     if (!sc) { if (state.owed && state.owed.length) policeOvertakes(now); return; }
-    for (const c of state.cars) if (c.retired && c.out && !c.cleared && now - sc.since > 5000) c.cleared = true;   // marshals clear the wrecks
+    clearWrecks();                                                                // the marshals clear the wrecks
     if (sc.phase === 'out' && now - sc.since > 32000 && state.cars.every(c => !c.retired || c.cleared)) {
         sc.phase = 'in';
         setStatus('🟡 Safety car in this lap');
@@ -2278,6 +2394,12 @@ function nearCorner(track, i) {
     let best = null, bd = Infinity;
     for (const c of track.corners) { const d = Math.min(Math.abs(c.a - i), track.n - Math.abs(c.a - i)); if (d < bd) { bd = d; best = c; } }
     return best ? 'near ' + best.label : 'on track';
+}
+
+/** The marshals: a retired car is cleared away once the leader is 1.5 laps on from when it stopped. */
+function clearWrecks() {
+    const lead = state.order.find(o => !o.retired), at = lead ? lead.progress || 0 : 0;
+    for (const c of state.cars) if (c.retired && !c.cleared && at >= (c.clearAt ?? 0)) { c.out = true; c.cleared = true; }
 }
 
 /** Red flag: everyone back to the grid in race order, repaired and on fresh tyres, for a standing restart. */
@@ -2758,7 +2880,7 @@ function skipToResults() {
 }
 
 /**
- * Stewards, for the player only. Track limits: all four wheels past the white line (not because
+ * Stewards: track limits for the player (collisions are everyone's: collisionVerdicts). Track limits: all four wheels past the white line (not because
  * someone pushed you there) is a strike; the third brings the black-and-white flag, each one after it
  * is 5 s. Collisions: hitting someone hard enough that they spin, go off, lose a wing (20% damage) or retire is 5 s (10 s if
  * they're out), judged a couple of seconds later when the dust has settled.
@@ -2776,17 +2898,23 @@ function stewards(now) {
         else { me.penalty = (me.penalty || 0) + 5000; callout('pen', '+5 seconds', 'Exceeding track limits'); }
     }
     me.wasOut = out;
+}
+
+/** Collisions, everyone's: hitting someone hard enough that they spin, go off, lose a wing (20% damage) or retire is 5 s (10 s if they're out). */
+function collisionVerdicts(now) {
     const judged = [];
     for (const h of state.contacts || []) {
         if (now - h.t < 2000) { judged.push(h); continue; }
-        const o = h.o, last = state.blamed && state.blamed.get(o);
+        const { by, o } = h, last = state.blamed && state.blamed.get(o);
         if (last != null && h.t - last < 5000) continue;
+        if (by.retired || by.finished) continue;
         const hurtThem = o.retired || now - (o.spunAt ?? -1e9) < 3000 || !o.onTrack || o.damage - h.dmg0 >= 0.2;
         if (!hurtThem) continue;
         (state.blamed ||= new Map()).set(o, h.t);
         const secs = o.retired ? 10 : 5;
-        me.penalty = (me.penalty || 0) + secs * 1000;
-        callout('pen', `+${secs} seconds`, `Causing a collision with ${driverCode(o.name)}${o.retired ? ' (out of the race)' : ''}`);
+        by.penalty = (by.penalty || 0) + secs * 1000;
+        if (by.isPlayer) callout('pen', `+${secs} seconds`, `Causing a collision with ${driverCode(o.name)}${o.retired ? ' (out of the race)' : ''}`);
+        if (broadcast) broadcast.penalty?.(by, o, secs);
     }
     state.contacts = judged;
 }
@@ -3903,7 +4031,7 @@ function updateTower(now) {
             const gap = c.retired ? 'OUT' : c.pit ? 'PIT' : k === 0 ? (c.finished ? 'WINNER' : 'LEADER') : c.finished ? '+' + ((c.finishTime - order[0].finishTime) / 1000).toFixed(3) : gapBetween(c, order[k - 1], state.track);
             return `<li class="${c.isPlayer ? 'me' : ''}${c === state.watchCar && state.player.spectator ? ' focus' : ''}${c === fastest ? ' fastest' : ''}${c.pit ? ' pit' : ''}">
                 <span class="t-pos">${k + 1}</span><span class="t-bar" style="background:${c.colours[0]}"></span>
-                <span class="t-code">${driverCode(c.name)}</span><span class="t-tyre" style="--c:${c.tyre ? COMPOUNDS[c.tyre].colour : 'transparent'}">${c.tyre || ''}</span>
+                <span class="t-code">${driverCode(c.name)}${c.penalty ? `<b class="t-pen">+${c.penalty / 1000}s</b>` : ''}</span><span class="t-tyre" style="--c:${c.tyre ? COMPOUNDS[c.tyre].colour : 'transparent'}">${c.tyre || ''}</span>
                 <span class="t-gap">${gap}</span>
                 <span class="t-lap">${c.lastLap ? fmtTime(c.lastLap).slice(0, -1) : ''}</span>
             </li>`;
@@ -4448,7 +4576,7 @@ function tick(dt, now, hud = true) {
     readInput(dt);
     const track = state.track, racing = state.mode === 'race' && (state.phase === 'running' || state.phase === 'finished');
     if (racing) { state.order = sessionPositions(); for (const c of state.cars) { if (c.isAI) aiStrategy(c, track); updateBoost(c, track); } }
-    if (state.mode === 'race' && state.phase === 'running') { raceControl(now); stewards(now); }
+    if (state.mode === 'race' && state.phase === 'running') { raceControl(now); stewards(now); collisionVerdicts(now); }
     const field = state.scCar ? [...state.cars, state.scCar] : state.cars;
     const steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     let p = null;

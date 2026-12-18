@@ -275,6 +275,8 @@ body.race-page {
 .tower .t-pos { color: var(--text-dim); text-align: right; }
 .tower .t-bar { width: 4px; height: 0.95rem; border-radius: 2px; }
 .tower .t-code { letter-spacing: 0.04em; }
+/* a time penalty next to the name: the stewards' yellow */
+.tower .t-pen { margin-left: 0.3em; padding: 0 0.25em; border-radius: 3px; background: #ffcc00; color: #111; font-size: 0.85em; font-weight: 900; letter-spacing: 0; }
 .tower .t-gap { text-align: right; color: var(--text); }
 .tower .t-tyre { color: var(--c, transparent); font-size: 0.68rem; font-weight: 900; text-align: center; }
 .tower li.pit .t-gap { color: #5ad8ff; }

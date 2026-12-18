@@ -30,6 +30,7 @@ const check = (ok, what, detail = '') => { console.log(`${ok ? '  ✓' : '  ✗'
         console.log(`\n=== phone ${tag}`);
         await b.phone(w, h);
         await b.go(BASE + '/race.html?track=monza', `!!(window.__race && __race.state.track && document.querySelector('.track-option'))`);
+        await b.until(`document.getElementById('loader').hidden`);   // (a person waits for the loading screen to clear before tapping)
         await b.eval(`localStorage.removeItem('f1hub.steer')`);
         await b.shot(`${OUT}/${tag}-1-menu.png`);
         check(await b.eval(`!document.getElementById('steerOpt').hidden`), 'steering choice offered in the menu');

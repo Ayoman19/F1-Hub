@@ -72,7 +72,9 @@ const COVER = `(() => {
         const long = await rows();
         await b.shot(`${OUT}/${tag}-bc-3-tower.png`);
         await b.tap('#tower .tower-head');
-        check(short <= 5 && long >= 20 && await rows() === short, 'tower: short, tap for the full field, tap to fold', `${short} → ${long} rows`);
+        // (folded: the top three and the car on camera, so 3 or 4 rows depending on where the camera is just then)
+        const folded = await rows();
+        check(short <= 5 && long >= 20 && folded <= 5, 'tower: short, tap for the full field, tap to fold', `${short} → ${long} → ${folded} rows`);
         // A tap on the picture hides the graphics; another brings them back
         await b.tap([w / 2, h / 2]);
         await sleep(500);
