@@ -16,9 +16,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css?v=14">
-    <link rel="stylesheet" href="/css/race.css?v=15">
+    <link rel="stylesheet" href="/css/race.css?v=16">
     <link rel="stylesheet" href="/css/mobile.css?v=1" media="(pointer: coarse)">
-    <link rel="stylesheet" href="/css/race-mobile.css?v=3" media="(pointer: coarse)">
+    <link rel="stylesheet" href="/css/race-mobile.css?v=4" media="(pointer: coarse)">
 </head>
 <body class="race-page">
     <!-- Loading screen: up from the first paint until the circuit is built and the race is on screen (race.js drives it) -->
@@ -165,6 +165,12 @@
                 <div id="bcLower" class="bc-lower" hidden></div>
                 <div id="bcFeed" class="bc-feed"></div>
                 <div id="bcTip" class="bc-tip" hidden>Tap the track to hide or show the graphics</div>
+                <!-- The replay's buttons, under its window (race.js draws the replay under the PiP and puts this beneath it) -->
+                <div id="bcReplay" class="bc-replay" hidden>
+                    <button type="button" id="bcrAgain" title="Watch it again">↻ <span>Again</span></button>
+                    <button type="button" id="bcrSlow" title="Slow motion: full speed, half, a quarter">🐢 <span id="bcrSlowSpeed">1×</span></button>
+                    <button type="button" id="bcrClose" class="bcr-close" aria-label="Close the replay" title="Close the replay">✕</button>
+                </div>
                 <div id="bcStand" class="bc-stand" hidden>
                     <div class="bcs-tabs"><button type="button" data-st="d" class="on">Drivers</button><button type="button" data-st="t">Constructors</button><span>Live: if it ended now</span></div>
                     <ol id="bcStandList"></ol>
@@ -422,6 +428,6 @@
     </main>
 
     <script src="/js/mobile.js?v=1" defer></script>
-    <script type="module" src="/js/race.js?v=34" onerror="raceLoader.fail('Couldn\x27t load the race. Check your connection and try again.')"></script>
+    <script type="module" src="/js/race.js?v=36" onerror="raceLoader.fail('Couldn\x27t load the race. Check your connection and try again.')"></script>
 </body>
 </html>

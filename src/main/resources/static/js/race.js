@@ -3,7 +3,7 @@
 // model tuned to real F1 numbers (power, drag, downforce-dependent grip, brakes).
 import { REAL, rounded, longAxis, polyHash, crowdTile, carParkTile, rowsTile, orchardTile, mowTile, rippleTile, TEAM, INK,
     drawBoat, drawUmbrella, drawWheel, drawCoaster, drawDome, drawBlimp, drawPool, LANDMARKS } from './race-scenery.js?v=2';
-import { createBroadcast } from './race-broadcast.js?v=13';
+import { createBroadcast } from './race-broadcast.js?v=14';
 
 // ---------- Car performance ----------
 // power in kW. The top speed sets each car's drag area so power and drag balance exactly there.
@@ -131,6 +131,12 @@ const THEMES = {
     shanghai:    { ground: '#7cb45e', trees: 0.4,  tree: GREEN, runoff: 'asphalt', stand: '#E8002D' },
     lusail:      { ground: '#ebcf94', trees: 0.1,  tree: ['#4fa046', '#63b552', '#3f8f40'], runoff: 'asphalt', palms: 1, night: true, desert: true, stand: '#8a1538', roofs: 'desert' },
     monaco:      { ground: '#eedfc4', trees: 0.12, superyachts: true, tree: ['#4f9a4a', '#5fae55', '#3f8a40'], runoff: 'asphalt', city: true, palms: 0.5, stand: '#E8002D', roofs: 'riviera' },
+    jeddah:      { ground: '#ebd197', trees: 0.1,  tree: ['#4fa046', '#63b552', '#3f8f40'], runoff: 'asphalt', palms: 1, night: true, desert: true, stand: '#0b8a3e', roofs: 'desert' },
+    miami:       { ground: '#9fc46a', trees: 0.3,  tree: ['#4fa046', '#63b552', '#3f8f40'], runoff: 'asphalt', palms: 0.8, stand: '#00b5c8', roofs: 'latin' },
+    madring:     { ground: '#d8c79a', trees: 0.25, tree: ['#6a9a48', '#7aab52', '#5b8a3f'], pines: 0.3, runoff: 'asphalt', stand: '#c60b1e', roofs: 'temperate' },
+    baku:        { ground: '#e6d8b8', trees: 0.2,  tree: GREEN, runoff: 'asphalt', city: true, palms: 0.2, stand: '#00b5e2', roofs: 'riviera' },
+    marinabay:   { ground: '#8fbf6a', trees: 0.5,  tree: ['#3fa648', '#55c050', '#2f9440'], runoff: 'asphalt', city: true, palms: 0.5, night: true, stand: '#ef3340', roofs: 'temperate' },
+    lasvegas:    { ground: '#e3cfa0', trees: 0.08, tree: ['#4fa046', '#63b552', '#3f8f40'], runoff: 'asphalt', city: true, palms: 0.9, night: true, desert: true, stand: '#d4af37', roofs: 'desert' },
 };
 // features: water | stand | building | bridge | tower | wheel | stadium | diamond | banking | emoji | overpass | label | pool
 // paint: painted run-off colours for the corners inside the given lap ranges
@@ -292,6 +298,83 @@ const themeFor = track => THEMES[track.id] || THEMES.default;
 const decorFor = track => DECOR[track.id] || {};
 DECOR.interlagos.pitSide = 'out';          // the one circuit here whose pits sit outside the loop
 for (const id of ['silverstone', 'hungaroring', 'redbullring', 'catalunya', 'spa', 'zandvoort']) (DECOR[id] ||= {}).fields = true;
+// Street circuits: concrete walls all the way round (Miami's are set a little further back)
+for (const [id, dist] of [['jeddah', 1.5], ['baku', 1.2], ['marinabay', 1.5], ['lasvegas', 2], ['miami', 3]]) (DECOR[id] ||= {}).walls = [[0.0, 1.0, dist]];
+// Baku's castle section: 7.6 m wide past the Old City walls (narrowed in tracks/baku.json), walls right on the track edge
+DECOR.baku.walls.push([0.422, 0.475, 0.6]);
+DECOR.baku.features = [{ type: 'label', at: 0.445, side: 'left', dist: 10, text: 'OLD CITY WALLS', wall: true }];
+// Real run-off on the street circuits: [from, to, side (0 = outside of the corner), depth m, 'flat' for an open lot]. Escape roads
+// carry straight on past the corner, so the zone covers the corner itself and the deep part fans out from it.
+// Depths are estimates from overhead and onboard views (no public homologation drawings); positions follow the
+// official turn numbers. Anything not listed keeps its wall on the kerb.
+DECOR.baku.runoff = [
+    [0.022, 0.040, 0, 50],   // T1: escape road straight on at the end of the start straight
+    [0.080, 0.093, 0, 35],   // T2
+    [0.225, 0.240, 0, 55],   // T3: long escape road, heavy braking
+    [0.264, 0.277, 0, 25],   // T4
+    [0.318, 0.332, 0, 12],   // T5
+    [0.331, 0.341, 0, 15],   // T6
+    [0.395, 0.407, 0, 12],   // T7: short run-off before the Old City
+    [0.458, 0.468, 0, 15],   // T12: short escape road at the top of the Old City
+    [0.598, 0.611, 0, 35],   // T15: downhill blind left
+    [0.655, 0.672, 0, 25],   // T16: onto the seafront, lots of run-off
+];
+DECOR.montreal.runoff = [
+    [0.050, 0.098, -1, 45],  // T1-T2 Senna S: asphalt escape road, rejoin after T2 behind a Tecpro row
+    [0.160, 0.190, 0, 12],   // T3-T4: concrete verge (2024)
+    [0.280, 0.325, 0, 20],   // T6-T7: asphalt access road straight on
+    [0.455, 0.487, 0, 25],   // T8-T9: gravel paved over in 2017, now asphalt and grass
+    [0.600, 0.636, 0, 40],   // T10 hairpin: big asphalt run-off
+    [0.886, 0.900, 1, 50],   // T13: escape road straight on with the bollard (the Wall of Champions stays on the kerb)
+];
+(DECOR.madring ||= {}).walls = [[0.0, 1.0, 2]];   // very little run-off: walls on most of the lap
+DECOR.madring.runoff = [
+    [0.030, 0.041, 0, 30],   // T1: escape road ~200 m from the grid
+    [0.231, 0.251, 0, 20],   // T5-T6 chicane: asphalt run-off, rejoin round the bollard
+    [0.299, 0.316, 0, 20],   // T8: heavy braking, blind apex
+    [0.555, 0.566, 0, 8],    // T13: a small run-off, then barriers
+    [0.725, 0.736, 0, 15],   // T17: heavy braking
+    [0.914, 0.926, 0, 10],   // T22: final corner
+];
+DECOR.miami.runoff = [
+    [0.038, 0.057, 0, 45],   // T1: asphalt run-off straight on (cut back in 2023)
+    [0.058, 0.082, 0, 12],   // T2-T3
+    [0.176, 0.198, 0, 18],   // T4-T6: the fast sweeps
+    [0.201, 0.213, 0, 25],   // T7
+    [0.545, 0.563, 0, 55],   // T11: big escape area at the end of the long straight
+    [0.866, 0.892, 0, 35],   // T17 hairpin: large asphalt run-off
+];
+DECOR.miami.walls.push([0.604, 0.628, 1]);   // T14-T15 chicane under the flyover: walls on the kerbs
+DECOR.jeddah.runoff = [
+    [0.064, 0.086, -1, 50],  // T1-T2: asphalt run-off straight on, the cut-through rejoins after T2
+    [0.150, 0.170, 1, 3],    // T2-T4: walls set back for sightlines (2022)
+    [0.370, 0.393, 0, 25],   // T13: the banked hairpin
+    [0.884, 0.905, 0, 40],   // T27: run-off straight on, the exit widened in 2022
+];
+DECOR.marinabay.runoff = [
+    [0.052, 0.090, -1, 50],  // T1-T3: big run-off straight on along Raffles Avenue, rejoin round the polystyrene block
+    [0.161, 0.172, 0, 12],   // T5
+    [0.331, 0.343, 0, 35],   // T7 Memorial: escape road straight on
+    [0.375, 0.386, 0, 10],   // T8
+    [0.503, 0.513, 0, 18],   // T10
+    [0.587, 0.600, 0, 30],   // T13 hairpin
+    [0.695, 0.706, 0, 25],   // T14 onto Esplanade Bridge
+    [0.849, 0.858, 0, 25],   // T16
+];
+DECOR.lasvegas.runoff = [
+    [0.012, 0.042, 0, 50],   // T1: big run-off on the paddock site
+    [0.222, 0.232, 0, 20],   // T5: short escape area at the end of Koval Lane
+    [0.228, 0.348, 1, 30, 'flat'],    // T5-T9: the track loops round the Sphere's parking lot, open tarmac on both sides
+    [0.228, 0.348, -1, 30, 'flat'],
+    [0.488, 0.500, 0, 40],   // T12: run-off straight on, onto the Strip
+    [0.803, 0.815, 0, 80],   // T14: Las Vegas Boulevard carries straight on as the escape road
+];
+DECOR.monaco.runoff = [
+    [0.055, 0.076, 0, 12],   // Sainte Dévote
+    [0.330, 0.356, 0, 25],   // Mirabeau Haute: escape road straight on
+    [0.620, 0.660, -1, 22],  // Nouvelle Chicane: the escape road out of the tunnel (rejoin through the bollards)
+    [0.866, 0.891, 0, 7],    // La Rascasse: a small apron
+];
 
 // Official corner names, used when the detector finds exactly the official number of corners.
 // radius: corners are where the bend radius drops below this (tuned per circuit so counts line up).
@@ -522,6 +605,29 @@ function buildBarriers(track) {
         const i0 = fracIndex(track, f0), i1 = fracIndex(track, f1), steps = f1 - f0 >= 1 ? n : ((i1 - i0) % n + n) % n;
         for (let k = 0, i = i0; k < steps; k++, i = (i + 1) % n) { barL[i] = wl[i] + dist; barR[i] = wr[i] + dist; kind[i] = 2; }
     }
+    // Real run-off and escape roads on street circuits: [from, to, side, depth]. side 1 left, -1 right,
+    // 0 the outside of whichever corner is there. The barrier is pushed back (Tecpro) and the taper in
+    // clipBarriers eases it in and out; buildScenery paints the tarmac between the kerb and the barrier.
+    track.runoffZones = [];
+    const want = track.runoffWant = [new Float64Array(n), new Float64Array(n)];   // [left, right]
+    for (const [f0, f1, side, depth, flat] of decor.runoff || []) {
+        const i0 = fracIndex(track, f0), i1 = fracIndex(track, f1), steps = ((i1 - i0) % n + n) % n;
+        let sd = side;
+        if (!sd) {
+            const mid = (i0 + Math.floor(steps / 2)) % n;
+            const c = track.corners.reduce((b, c) => { const d = Math.min(...[c.a, c.b, (c.a + c.b) >> 1].map(j => { const q = Math.abs(j - mid); return Math.min(q, n - q); })); return !b || d < b.d ? { c, d } : b; }, null);
+            sd = c ? -c.c.dir : 1;
+        }
+        for (let k = 0, i = i0; k <= steps; k++, i = (i + 1) % n) {
+            // deepest a third of the way in, where a late braker goes straight on, then fading towards the exit
+            // ('flat': an open lot, full depth all along with short ramps at the ends)
+            const t = k / Math.max(1, steps), d = Math.max(2, depth * (flat ? Math.min(1, t / 0.08, (1 - t) / 0.08) : t < 0.35 ? Math.sin(t / 0.35 * Math.PI / 2) : 1 - 0.7 * (t - 0.35) / 0.65));
+            if (sd > 0) barL[i] = Math.max(barL[i], wl[i] + d); else barR[i] = Math.max(barR[i], wr[i] + d);
+            want[sd > 0 ? 0 : 1][i] = Math.max(want[sd > 0 ? 0 : 1][i], (sd > 0 ? wl[i] : wr[i]) + d);
+            kind[i] = 1;
+        }
+        track.runoffZones.push({ a: i0, b: i0 + steps, side: sd });
+    }
     clipBarriers(track, barL, barR);
     track.barL = barL; track.barR = barR; track.barKind = kind;
 }
@@ -551,21 +657,25 @@ function clipBarriers(track, barL, barR) {
         }
         return -1;
     };
-    for (const [bar, side, w] of [[barL, 1, wl], [barR, -1, wr]]) {
+    for (const [bar, side, w, want] of [[barL, 1, wl, track.runoffWant?.[0]], [barR, -1, wr, track.runoffWant?.[1]]]) {
         // Normally a wall is at least 1.2 m off the white line; where two roads are drawn touching
         // (Monaco's Fairmont hairpin) it sits on the line halfway between their centrelines instead.
         const floor = new Float64Array(n);
         for (let i = 0; i < n; i++) {
             floor[i] = w[i] + 1.2;
             if (nearBridge(i)) continue;
+            let clear = true;
             for (let r = w[i] + 1; r <= bar[i] + 1; r += 1) {
                 const j = onOtherRoad(x[i] + side * nx[i] * r, y[i] + side * ny[i] * r, i);
                 if (j >= 0) {
                     floor[i] = Math.min(floor[i], Math.hypot(x[i] - x[j], y[i] - y[j]) / 2);
                     bar[i] = Math.min(bar[i], Math.max(floor[i], (w[i] + r) / 2));
+                    clear = false;
                     break;
                 }
             }
+            // a real escape road keeps its full depth, even round a tight corner where the taper would squash it
+            if (clear && want && want[i]) floor[i] = Math.max(floor[i], want[i]);
         }
         // Taper: the wall can move out by at most 1 m per 2 m of track, both ways round the lap
         for (let pass = 0; pass < 2; pass++) {
@@ -593,8 +703,21 @@ function buildScenery(track) {
             const list = hash.get(key(cx + a, cy + b));
             if (list) for (const i of list) best = Math.min(best, Math.hypot(x[i] - px, y[i] - py) - Math.max(wl[i], wr[i]));
         }
-        return best;
+        return inRunoff(px, py) ? Math.min(best, 0) : best;
     };
+    // Inside a run-off area or escape road (decor.runoff): counts as track, so no trees or houses on it
+    function inRunoff(px, py) {
+        const [wantL, wantR] = track.runoffWant || [];
+        if (!wantL) return false;
+        const cx = Math.floor(px / CELL), cy = Math.floor(py / CELL);
+        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const i of hash.get(key(cx + a, cy + b)) || []) {
+            if (!wantL[i] && !wantR[i]) continue;
+            const left = (px - x[i]) * nx[i] + (py - y[i]) * ny[i] > 0;
+            if (left !== !!wantL[i]) continue;
+            if (Math.hypot(x[i] - px, y[i] - py) < (left ? track.barL[i] : track.barR[i]) + 2) return true;
+        }
+        return false;
+    }
     const sideSign = side => side === 'in' ? interior : side === 'out' ? -interior : side === 'left' ? 1 : -1;
     const band = (f0, f1, side, d0, d1) => {
         const sg = sideSign(side);
@@ -624,6 +747,7 @@ function buildScenery(track) {
     // tone indexes theme.tree, one past the end is the accent colour
     const trees = new Map(), pad = 200, tones = theme.tree.length;
     const addTree = (px, py, r, kind) => {
+        if (inRunoff(px, py)) return;
         if (kind == null) { const u = rand(), palms = theme.palms || 0; kind = u < palms ? 2 : u < palms + (theme.pines || 0) ? 1 : 0; }
         const tone = kind === 0 && theme.accent && rand() < theme.accentShare ? tones : Math.floor(rand() * tones);
         const ck = key(Math.floor(px / 100), Math.floor(py / 100));
@@ -637,6 +761,8 @@ function buildScenery(track) {
         const painted = paint && paint.at.some(([a, b]) => frac >= a && frac <= b);
         return { a: c.a, b: c.b, side, painted };
     });
+    // the real run-off areas and escape roads from decor.runoff (buildBarriers), as tarmac out to the barrier
+    for (const z of track.runoffZones || []) runoffs.push({ a: z.a - 6, b: z.b + 10, side: z.side, painted: false, zone: true });
     // Pit complex along the start straight with a grandstand opposite, the grid boxes, the paddock behind the pits
     // Pit side: from the real pit lane in the map data when there is one, else the circuit's decor setting
     const pitSide = real.pitSide ? (real.pitSide > 0 ? 'left' : 'right') : decor.pitSide || 'in';
@@ -3097,11 +3223,19 @@ function drawTrack(track, camX, camY, camRot, viewRadius) {
     // data, these are tarmac and the traps show where they really are.
     const asphaltRunoff = theme.runoff === 'asphalt' || (scenery.real.gravel || 0) >= 6;
     for (const r of scenery.runoffs) {
-        if (!inView(x[r.a], y[r.a], 300) && !inView(x[r.b % n], y[r.b % n], 300)) continue;
+        // (a long run-off, like the lot round the Sphere, can have both ends off screen: check along it)
+        let seen = false;
+        for (let i = r.a; i <= r.b + 40 && !seen; i += 40) { const k = (Math.min(i, r.b) % n + n) % n; seen = inView(x[k], y[k], 300); }
+        if (!seen) continue;
         const { side } = r;
         const poly = [];
         for (let i = r.a - 4; i < r.b + 4; i++) { const k = (i + n) % n; const w = side > 0 ? wl[k] : wr[k]; poly.push([x[k] + side * nx[k] * (w - 0.5), y[k] + side * ny[k] * (w - 0.5)]); }
-        for (let i = r.b + 3; i >= r.a - 4; i--) { const k = (i + n) % n; const w = side > 0 ? wl[k] : wr[k]; const taper = Math.min(1, Math.min(i - (r.a - 4), (r.b + 3) - i) / 4); poly.push([x[k] + side * nx[k] * (w + 12 * taper), y[k] + side * ny[k] * (w + 12 * taper)]); }
+        for (let i = r.b + 3; i >= r.a - 4; i--) {
+            const k = (i + n) % n; const w = side > 0 ? wl[k] : wr[k]; const taper = Math.min(1, Math.min(i - (r.a - 4), (r.b + 3) - i) / 4);
+            // never past the barrier: on a street circuit the wall is often right on the kerb
+            const room = Math.max(-0.5, (side > 0 ? track.barL[k] : track.barR[k]) - w - 0.4), d = r.zone ? room : Math.min(12 * taper, room);
+            poly.push([x[k] + side * nx[k] * (w + d), y[k] + side * ny[k] * (w + d)]);
+        }
         const paint = r.painted && decor.paint;
         if (paint && paint.stripes) {
             // Stripes of colour along the run-off, 4 m each
@@ -3457,6 +3591,7 @@ function render(track, now) {
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     if (state.pip) drawPip(track, now);                 // (it stays on the clean feed too: a tap hides the graphics, not the second camera)
+    if (broadcast) drawReplay(track);
     drawMinimap(track);
 }
 
@@ -3467,6 +3602,74 @@ function pipRect() {
     return [W - w - (TOUCH ? Math.max(8, safeRight) : 16), TOUCH ? (W > H ? 8 : 84) : 16, w, h];
 }
 const PIP_ZOOM = TOUCH ? 1.8 : 1;   // a phone's mini player is a few inches wide: closer in, so the cars read
+
+/**
+ * The replay window, just under the PiP and the same width: [x, y, w, h, bar], bar being the height of its buttons
+ * underneath. Shorter where the screen is (a phone on its side), and never down into the map and camera bar. With
+ * no PiP on screen it glides up into the PiP's place (replayTop: where it is on the way).
+ */
+let replayTop = null;
+function replayRect() {
+    const [x, py, w, ph] = pipRect(), side = TOUCH && W > H;
+    const gap = TOUCH ? 6 : 10, bar = TOUCH ? (side ? 40 : 44) : 40, below = py + ph + gap;
+    const room = H - below - bar - (TOUCH ? (side ? 52 : 150) : 210);
+    return [x, replayTop ?? below, w, Math.round(Math.max(64, Math.min(w * (side ? 0.5 : 0.6), room))), bar, state.pip ? below : py];
+}
+
+/** The broadcast's replay (race-replay.js keeps the clip): the cars as they were, drawn like the PiP, labelled REPLAY. */
+let replayBox = '', replayZoom = 0;
+function drawReplay(track) {
+    const v = broadcast.replay.view(performance.now()), panel = $('bcReplay');
+    if (!v) { replayTop = null; return; }
+    let [x0, y0, w, h, bar, to] = replayRect();
+    y0 = replayTop = replayTop == null || Math.abs(to - replayTop) < 0.5 ? to : replayTop + (to - replayTop) * 0.15;
+    const box = `${x0},${Math.round(y0 + h)},${w},${bar}`;
+    if (box !== replayBox) { replayBox = box; Object.assign(panel.style, { left: x0 + 'px', top: y0 + h + 'px', width: w + 'px', height: bar + 'px' }); }
+    // In close, but out far enough for all the cars in it (span: how far they are from the middle), easing between
+    const zt = Math.min(5 * PIP_ZOOM, Math.max(1, h * 0.42 / (v.span + 7)));
+    const z = replayZoom = v.snap || !replayZoom ? zt : replayZoom + (zt - replayZoom) * 0.06;
+    const vr = Math.hypot(w, h) / 2 / z;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.clip();
+    ctx.fillStyle = '#5aa84a'; ctx.fillRect(x0, y0, w, h);
+    ctx.translate(x0 + w / 2, y0 + h / 2);
+    ctx.scale(1, -1);
+    ctx.scale(z, z);
+    ctx.translate(-v.x, -v.y);
+    drawTrack(track, v.x, v.y, 0, vr);
+    for (const o of v.cars) if (o.seen && Math.hypot(o.x - v.x, o.y - v.y) < vr + 10) drawCar(o, o.out ? 0.55 : 1);
+    for (const o of v.cars) if (o.seen && !o.isSC && Math.hypot(o.x - v.x, o.y - v.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 2.8 + 5 / z : 0), (TOUCH ? 7 : 13) / z, '#fff', 0, TOUCH ? 800 : 900, TOUCH ? 2 / z : 0);
+    ctx.restore();
+    ctx.save();
+    // A touch of the old film: darker edges, so it reads as not live
+    const vg = ctx.createRadialGradient(x0 + w / 2, y0 + h / 2, h * 0.35, x0 + w / 2, y0 + h / 2, w * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
+    ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.fillStyle = vg; ctx.fill();
+    ctx.strokeStyle = '#ffcc00'; ctx.lineWidth = 2; ctx.stroke();
+    // The progress along the bottom
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x0 + 6, y0 + h - 7, w - 12, 3);
+    ctx.fillStyle = '#ffcc00'; ctx.fillRect(x0 + 6, y0 + h - 7, (w - 12) * Math.min(1, v.progress), 3);
+    // REPLAY, what it is, and the speed when it's slowed down
+    const [fs, pad, bh] = TOUCH ? [10, 6, 17] : [13, 10, 22];
+    ctx.font = `900 ${fs}px "Titillium Web", sans-serif`; ctx.textBaseline = 'middle';
+    const slow = v.speed < 1 ? (v.speed === 0.5 ? '½×' : '¼×') : '';
+    const tagW = ctx.measureText('REPLAY').width + 14;
+    ctx.fillStyle = '#ffcc00'; ctx.fillRect(x0 + pad, y0 + pad, tagW, bh);
+    ctx.fillStyle = '#111'; ctx.fillText('REPLAY', x0 + pad + 7, y0 + pad + bh / 2);
+    if (slow) {
+        const sw = ctx.measureText(slow).width + 12;
+        ctx.fillStyle = '#e10600'; ctx.fillRect(x0 + w - pad - sw, y0 + pad, sw, bh);
+        ctx.fillStyle = '#fff'; ctx.fillText(slow, x0 + w - pad - sw + 6, y0 + pad + bh / 2);
+    }
+    ctx.font = `800 ${fs - 1}px "Titillium Web", sans-serif`;
+    let label = (v.tag + ' · ' + v.title).toUpperCase();
+    const room = w - pad * 2 - 14;
+    while (label.length > 4 && ctx.measureText(label).width > room) label = label.slice(0, -2) + '…';
+    const lw = ctx.measureText(label).width + 14, ly = y0 + h - pad - bh - 6;
+    ctx.fillStyle = 'rgba(13,13,20,0.82)'; ctx.fillRect(x0 + pad, ly, lw, bh);
+    ctx.fillStyle = '#fff'; ctx.fillText(label, x0 + pad + 7, ly + bh / 2);
+    ctx.restore();
+}
 
 /** Picture in picture (the broadcast's mini player): a small window following one car, top right. */
 function drawPip(track, now) {
@@ -4050,7 +4253,7 @@ $('saveTrackBtn').addEventListener('click', () => {
 
 // ---------- Menu ----------
 async function loadIndex() {
-    try { state.index = await (await fetch('/tracks/index.json?v=2')).json(); } catch { state.index = []; }
+    try { state.index = await (await fetch('/tracks/index.json?v=3')).json(); } catch { state.index = []; }
     renderTrackLists();
 }
 
@@ -4316,4 +4519,4 @@ requestAnimationFrame(frame);
 // Debug handle for poking at the game from the console
 window.__race = { state, lap, builder, CAR_SPECS, PHYS, CORNERS, COMPOUNDS, showResults, placeVehicle, buildTrack, spriteFor, profileLapTime, deploySafetyCar, endQuali, speedProfile, indexAt, racingLine,
     fastForward(seconds) { for (let k = 0; k < seconds * 60; k++) { timeWarp += 1000 / 60; tick(1 / 60, performance.now() + timeWarp, false); } },
-    get now() { return performance.now() + timeWarp; }, get best() { return best; }, get zoom() { return zoom; }, pipRect };
+    get now() { return performance.now() + timeWarp; }, get best() { return best; }, get zoom() { return zoom; }, pipRect, replayRect, get broadcast() { return broadcast; } };

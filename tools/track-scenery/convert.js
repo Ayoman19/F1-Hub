@@ -21,6 +21,21 @@ function toGame(f, lon, lat) {
     return [(c * gx - s * gy) / f.s, (s * gx + c * gy) / f.s];
 }
 
+function clipBox(pts, [x0, y0, x1, y1]) {     // Sutherland-Hodgman against an axis-aligned box
+    const edges = [[p => p[0] >= x0, (a, b) => [x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0])]],
+        [p => p[0] <= x1, (a, b) => [x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0])]],
+        [p => p[1] >= y0, (a, b) => [a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0]],
+        [p => p[1] <= y1, (a, b) => [a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1]]];
+    for (const [inside, cut] of edges) {
+        const out = [];
+        for (let i = 0; i < pts.length; i++) {
+            const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i];
+            if (inside(b)) { if (!inside(a)) out.push(cut(a, b)); out.push(b); } else if (inside(a)) out.push(cut(a, b));
+        }
+        pts = out; if (!pts.length) break;
+    }
+    return pts;
+}
 function simplify(pts, tol) {          // Douglas-Peucker
     if (pts.length < 4) return pts;
     const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
@@ -149,6 +164,8 @@ for (const id of only) {
             // outside the area we draw?
             const inBox = pts.some(([x, y]) => x > minX - M && x < maxX + M && y > minY - M && y < maxY + M);
             if (!inBox) { dropped++; continue; }
+            // a whole sea or lake (the Caspian at Baku) would be hundreds of km across: cut it to the area we draw
+            if (closed) { const B = [minX - M - 300, minY - M - 300, maxX + M + 300, maxY + M + 300]; if (pts.some(([x, y]) => x < B[0] || x > B[2] || y < B[1] || y > B[3])) { pts = clipBox(pts, B); if (pts.length < 3) { dropped++; continue; } } }
             const near = Math.min(...pts.filter((_, i) => i % 3 === 0).map(([x, y]) => dist(x, y)));
             // the circuit itself is drawn by the game
             if (cls.k === 'raceway') {

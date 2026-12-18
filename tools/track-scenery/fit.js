@@ -8,6 +8,7 @@ const MAP = {
     montreal: 'ca-1978', monza: 'it-1922', bahrain: 'bh-2002', interlagos: 'br-1940', sepang: 'my-1999',
     shanghai: 'cn-2004', silverstone: 'gb-1948', spa: 'be-1925', redbullring: 'at-1969', suzuka: 'jp-1962',
     yasmarina: 'ae-2009', zandvoort: 'nl-1948', lusail: 'qa-2004', monaco: 'mc-1929',
+    jeddah: 'sa-2021', miami: 'us-2022', madring: 'es-2026', baku: 'az-2016', marinabay: 'sg-2008', lasvegas: 'us-2023',
 };
 const geo = JSON.parse(fs.readFileSync(path.join(__dirname, 'f1-circuits.geojson'), 'utf8'));
 const R = 6371008.8, rad = Math.PI / 180;

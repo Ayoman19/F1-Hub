@@ -131,5 +131,47 @@
   "country": "Monaco",
   "circuitId": "monaco",
   "length": 3315
+ },
+ {
+  "id": "jeddah",
+  "name": "Jeddah Corniche Circuit",
+  "country": "Saudi Arabia",
+  "circuitId": "jeddah",
+  "length": 6203
+ },
+ {
+  "id": "miami",
+  "name": "Miami International Autodrome",
+  "country": "USA",
+  "circuitId": "miami",
+  "length": 5424
+ },
+ {
+  "id": "madring",
+  "name": "Madring",
+  "country": "Spain",
+  "circuitId": "madring",
+  "length": 5441
+ },
+ {
+  "id": "baku",
+  "name": "Baku City Circuit",
+  "country": "Azerbaijan",
+  "circuitId": "baku",
+  "length": 5993
+ },
+ {
+  "id": "marinabay",
+  "name": "Marina Bay Street Circuit",
+  "country": "Singapore",
+  "circuitId": "marina_bay",
+  "length": 4946
+ },
+ {
+  "id": "lasvegas",
+  "name": "Las Vegas Strip Circuit",
+  "country": "USA",
+  "circuitId": "vegas",
+  "length": 6227
  }
 ]

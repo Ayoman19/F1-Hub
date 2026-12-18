@@ -761,6 +761,17 @@ body.broadcast .tower { max-height: calc(100% - 21rem); }
     padding: 1rem 1.6rem; font-weight: 900; font-size: 1.2rem; letter-spacing: 0.04em;
 }
 .bc-skipping[hidden] { display: none; }
+/* The replay's buttons: a strip under its window, which race.js draws under the PiP (and places this beneath) */
+.bc-replay { position: absolute; display: flex; gap: 0.3rem; padding-top: 4px; box-sizing: border-box; pointer-events: auto; }
+.bc-replay[hidden] { display: none; }
+.bc-replay button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 0; padding: 0 0.5rem;
+    background: rgba(13, 13, 20, 0.88); color: #fff; border: 1px solid var(--border); border-radius: 7px;
+    font: inherit; font-weight: 800; font-size: 0.8rem; white-space: nowrap; cursor: pointer; }
+.bc-replay button:hover { border-color: #ffcc00; }
+.bc-replay button.on { background: #ffcc00; border-color: #ffcc00; color: #111; }
+.bc-replay .bcr-close { flex: 0 0 auto; aspect-ratio: 1; padding: 0; }
+.bc-replay button.pulse { border-color: #ffcc00; animation: bcr-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes bcr-pulse { to { background: rgba(255, 204, 0, 0.3); } }
 
 /* ----- Loading screen: up from the first paint until the race is on screen ----- */
 .race-loader {

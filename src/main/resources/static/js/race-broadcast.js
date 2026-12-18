@@ -5,6 +5,8 @@
 //
 // race.js owns the simulation; this module only watches it and drives the camera and the graphics.
 
+import { createReplay } from './race-replay.js?v=1';
+
 const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const surname = name => name.trim().split(/\s+/).pop();
@@ -21,6 +23,8 @@ export function createBroadcast(gp, api) {
         lastSC: null, lastRed: false, started: false, lastLapCalled: false, done: false, incidents: [],
         passCool: new Map(), offs: [], packUntil: 2, standTab: 'd', standOpen: false, standAuto: 0, firstSC: null, savedResult: null,
     };
+
+    const replay = createReplay({ state, $ });
 
     // ---------- Helpers ----------
     const running = () => sessionPositions().filter(c => !c.retired);
@@ -360,6 +364,7 @@ export function createBroadcast(gp, api) {
                     `${surname(victim.name)} couldn't hold on: ${surname(c.name)} takes P${p}.`,
                 ]), p <= 3 ? 'big' : '');
                 if (p <= 10 && performance.now() - bc.lastLower > 3000) lower('Overtake', `${surname(c.name)} → P${p}`, `past ${victim.name}`, c.colours[0]);
+                if (p <= 10 && bc.startOver) replay.incident({ cars: [c, victim], tag: 'Overtake', title: `${driverCode(c.name)} on ${driverCode(victim.name)} · P${p}`, prio: 1 }, now);
             }
             bc.prevRank = rank;
             bc.rankAt = now;
@@ -387,6 +392,7 @@ export function createBroadcast(gp, api) {
                     `Disaster for ${teamOf(c)}: ${surname(c.name)} retires.`, `That's the end of ${surname(c.name)}'s race.`]), 'bad');
                 lower('Retirement', c.name, `${teamOf(c)} · lap ${c.dnfLap}`, c.colours[0], 'bad');
                 bc.incidents.push({ car: c, t: now, big: true });
+                if (!c.dnfCause) replay.incident({ cars: [c], tag: 'Crash', title: `${driverCode(c.name)} out ${atPlace(c)}`, prio: 3 }, now);
             }
             // Off at speed: on its own a mistake, but two or more off together nearby is a crash
             if (!c.onTrack && c.wasOn !== false && c.v > 18 && bc.started && !c.pit) {
@@ -394,6 +400,7 @@ export function createBroadcast(gp, api) {
                 bc.offs.push({ car: c, t: now });
                 if (buddies.length) {
                     bc.incidents.push({ car: c, t: now, big: true });
+                    replay.incident({ cars: [c, ...buddies.map(o => o.car)], tag: 'Crash', title: `${[c, ...buddies.map(o => o.car)].map(x => driverCode(x.name)).join(' · ')} off ${atPlace(c)}`, prio: 3 }, now);
                     if (!buddies.some(o => o.called)) { say(`${[c, ...buddies.map(o => o.car)].map(x => surname(x.name)).join(', ')} all off ${atPlace(c)}! Chaos!`, 'bad'); bc.offs[bc.offs.length - 1].called = true; }
                 }
             }
@@ -402,6 +409,7 @@ export function createBroadcast(gp, api) {
             // Spins
             if (c.spinning && !c.wasSpinning && !c.retired && bc.started) {
                 bc.incidents.push({ car: c, t: now, big: true });
+                replay.incident({ cars: [c], tag: 'Spin', title: `${driverCode(c.name)} spins ${atPlace(c)}`, prio: 2 }, now);
                 say(pick([`${surname(c.name)} spins ${atPlace(c)}!`, `Big moment for ${surname(c.name)}, round he goes!`]), 'bad');
             }
             c.wasSpinning = c.spinning;
@@ -560,6 +568,7 @@ export function createBroadcast(gp, api) {
             if (state.watchCar && (state.watchCar.retired && state.watchCar.out) && bc.mode === 'onboard') { bc.mode = 'tv'; bc.shot = null; }
             if (!state.watchCar) { const o = sessionPositions()[0]; if (o) cut(o, 'lead', now); }
             framing();
+            replay.tick(now);
             if (performance.now() - lastSlow > 500) {
                 lastSlow = performance.now();
                 header(); renderChips();
@@ -574,9 +583,11 @@ export function createBroadcast(gp, api) {
         contact(a, b, rel, now) {
             if (rel > 7 && !a.spectator && !b.spectator && !a.isSC && !b.isSC && bc.started) {
                 bc.incidents.push({ car: a, other: b, t: now, big: rel > 10 });
+                if (rel > 10) replay.incident({ cars: [a, b], tag: 'Contact', title: `${driverCode(a.name)} and ${driverCode(b.name)} ${atPlace(a)}`, prio: 3 }, now);
                 if (rel > 10) say(pick([`Contact! ${surname(a.name)} and ${surname(b.name)} touch ${atPlace(a)}!`, `Oh, they've banged wheels: ${surname(a.name)} and ${surname(b.name)}!`, `Big hit between ${surname(a.name)} and ${surname(b.name)}!`]), 'bad');
             }
         },
         get mode() { return bc.mode; },
+        replay,
     };
 }

@@ -231,6 +231,12 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
         pointer-events: none; animation: bc-fade 0.6s ease-in 4.5s forwards; }
     .bc-tip[hidden] { display: none; }
 
+    /* The replay under the PiP: thumb-sized buttons; the small map makes way while it's up; a clean feed keeps the picture, not the buttons */
+    .bc-replay { gap: 0.25rem; }
+    .bc-replay button { border-radius: 8px; font-size: 0.78rem; padding: 0 0.3rem; }
+    .bc-replay button:hover { border-color: var(--border); }
+    body.bc-replaying.broadcast .minimap, body.gfx-off .bc-replay { display: none !important; }
+
     .bc-podium { padding: 0.4rem 0.8rem 0.1rem; }
     .bcp span { font-size: 1.2rem; }
     .bcp strong { font-size: 0.78rem; }
@@ -268,6 +274,9 @@ body:not(.playing) .touch-controls, .builder-panel:not([hidden]) ~ .race-credits
     .bc-bar { left: var(--sl); right: var(--sr); bottom: 0.4rem; padding: 0.2rem; gap: 0.25rem; background: rgba(13, 13, 20, 0.72); transition: transform 0.3s, opacity 0.3s; }
     .bc-bar button { min-height: 36px; min-width: 40px; padding: 0 0.45rem; font-size: 0.74rem; }
     .bc-tip { bottom: 3.4rem; }
+    body.bc-replaying .bc-lower { display: none !important; }    /* (its spot under the PiP is the replay's while it's up) */
+    .bc-replay { padding-top: 3px; }
+    .bc-replay button { font-size: 0.72rem; }
     body.broadcast .flag-banner { top: auto; bottom: 3.4rem; padding: 0.2rem 0.7rem; font-size: 0.6rem; letter-spacing: 0.08em; transition: bottom 0.3s; }
     body.bc-idle.broadcast .flag-banner { bottom: 0.4rem; }
     .bc-stand { top: 0.4rem; bottom: 3.4rem; right: var(--sr); max-height: none; }
