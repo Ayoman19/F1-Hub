@@ -1410,7 +1410,7 @@ function resolveCollisions(cars, now) {
         a.touch.set(b, now);
         if (rel >= 0) continue;
         if (fresh && window.__onContact) window.__onContact(a, b, -rel, [cx, cy]);   // debug hook
-        if (fresh && broadcast) broadcast.contact(a, b, -rel, now);
+        if (fresh && broadcast) fenced(() => broadcast.contact(a, b, -rel, now));
         a.lastTouch = b.lastTouch = now;
         // The stewards look at any proper hit the player makes: who was driving into whom along the contact
         // (everyone's, the AI's included: whoever was driving into whom along the contact)
@@ -2919,7 +2919,7 @@ function collisionVerdicts(now) {
         const secs = o.retired ? 10 : 5;
         by.penalty = (by.penalty || 0) + secs * 1000;
         if (by.isPlayer) callout('pen', `+${secs} seconds`, `Causing a collision with ${driverCode(o.name)}${o.retired ? ' (out of the race)' : ''}`);
-        if (broadcast) broadcast.penalty?.(by, o, secs);
+        if (broadcast) fenced(() => broadcast.penalty?.(by, o, secs));
     }
     state.contacts = judged;
 }
@@ -3747,8 +3747,8 @@ function render(track, now) {
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.6);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    if (state.pip) drawPip(track, now);                 // (it stays on the clean feed too: a tap hides the graphics, not the second camera)
-    if (broadcast) drawReplay(track);
+    if (state.pip) fenced(() => drawPip(track, now));   // (it stays on the clean feed too: a tap hides the graphics, not the second camera)
+    if (broadcast) fenced(() => drawReplay(track));
     drawMinimap(track);
 }
 
@@ -4609,7 +4609,7 @@ function tick(dt, now, hud = true) {
     }
     updateTow(state.cars, track);
     if (p && state.phase !== 'countdown' && state.phase !== 'qualiDone') timingStep(track, p, now);
-    if (broadcast && hud) broadcast.tick(now);
+    if (broadcast && hud) fenced(() => broadcast.tick(now));
     finishCheck(now);
     if (hud) updateHud(track, p, now);
     // After the player's race is over the rest of the field finishes theirs; keep the results up to date
@@ -4623,7 +4623,35 @@ function tick(dt, now, hud = true) {
     }
 }
 
+/**
+ * Something threw in a frame. The loop carries on regardless (one broken overlay mustn't freeze the race on the
+ * loading screen, as it did on iPhone), and the first error of each kind shows in a small box, so a screenshot
+ * says exactly what and where.
+ */
+const frameErrors = new Set();
+/** Run one of the extras (the broadcast's director and graphics, the PiP, the replay): if it throws, the race goes on. */
+function fenced(fn) { try { return fn(); } catch (e) { reportFrameError(e); } }
+function reportFrameError(e) {
+    const where = String(e && e.stack || '').split('\n').find(l => /\.js/.test(l)) || '';
+    const msg = (e && e.message || String(e)) + (where ? ' @ ' + where.replace(/^.*\/js\//, '').replace(/[()]/g, '').trim() : '');
+    if (frameErrors.has(msg)) return;
+    frameErrors.add(msg);
+    console.error('race: frame error', e);
+    let box = document.getElementById('frameErr');
+    if (!box) {
+        box = Object.assign(document.createElement('div'), { id: 'frameErr' });
+        box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:8px 10px;border-radius:8px;background:rgba(160,10,0,0.92);color:#fff;font:12px/1.35 monospace;white-space:pre-wrap;pointer-events:auto';
+        box.addEventListener('click', () => box.remove());
+        document.body.appendChild(box);
+    }
+    box.textContent = 'Something broke (tap to hide). Send this to the dev:\n' + [...frameErrors].slice(0, 4).join('\n');
+}
+
 function frame(now) {
+    requestAnimationFrame(frame);                         // first: whatever happens below, the next frame comes
+    try { frameBody(now); } catch (e) { reportFrameError(e); if (loader.up && state.driving) loader.done(); }
+}
+function frameBody(now) {
     if (TOUCH) syncTouch();
     now += timeWarp;
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
@@ -4638,7 +4666,6 @@ function frame(now) {
         render(state.track, now);
         if (loader.up && state.driving) loader.done();      // the race is on screen: away goes the loading screen
     }
-    requestAnimationFrame(frame);
 }
 
 loadPlayerCar();
