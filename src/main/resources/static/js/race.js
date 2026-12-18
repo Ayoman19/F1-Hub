@@ -3,7 +3,7 @@
 // model tuned to real F1 numbers (power, drag, downforce-dependent grip, brakes).
 import { REAL, rounded, longAxis, polyHash, crowdTile, carParkTile, rowsTile, orchardTile, mowTile, rippleTile, TEAM, INK,
     drawBoat, drawUmbrella, drawWheel, drawCoaster, drawDome, drawBlimp, drawPool, LANDMARKS } from './race-scenery.js?v=2';
-import { createBroadcast } from './race-broadcast.js?v=12';
+import { createBroadcast } from './race-broadcast.js?v=13';
 
 // ---------- Car performance ----------
 // power in kW. The top speed sets each car's drag area so power and drag balance exactly there.

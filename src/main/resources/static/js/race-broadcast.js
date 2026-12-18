@@ -91,8 +91,8 @@ export function createBroadcast(gp, api) {
     const ahead = (c, s) => { const t = T(); let d = s - c.p.s; if (d < -t.L / 2) d += t.L; else if (d > t.L / 2) d -= t.L; return d; };   // metres until c reaches s
 
     /**
-     * The fights on track: cars within about a second (or 60 m, before the gaps are timed) of the car in
-     * front, in groups of up to four, front of the race first. A car on its own isn't a fight.
+     * Cars running together: each within about a second (or 60 m, before the gaps are timed) of the car in
+     * front, up to six in a group, front of the race first. A car on its own isn't a fight.
      */
     function battles() {
         const order = running().filter(c => !c.pit);
@@ -100,7 +100,7 @@ export function createBroadcast(gp, api) {
         let cur = order.length ? [order[0]] : [];
         for (let k = 1; k < order.length; k++) {
             const a = order[k - 1], b = order[k], g = gapSec(b, a), d = ahead(b, a.p.s);
-            if ((g < 1.0 || (g === Infinity && d < 60)) && d >= -5 && d < 120 && cur.length < 4) cur.push(b);
+            if ((g < 1.0 || (g === Infinity && d < 60)) && d >= -5 && d < 120 && cur.length < 6) cur.push(b);
             else { out.push(cur); cur = [b]; }
         }
         if (cur.length) out.push(cur);
@@ -115,14 +115,13 @@ export function createBroadcast(gp, api) {
         return { x: t.x[mid], y: t.y[mid], h: headingAt(mid), span };
     }
 
-    /** Ease the main camera onto a group (a fresh group glides across; the same one is followed smoothly). */
-    function frameGroup(cars, label, now, minZoom = 0.3) {
-        const v = groupView(cars);
-        const target = { x: v.x, y: v.y, h: v.h, zoomK: Math.min(0.9, Math.max(minZoom, 45 / (v.span / 2 + 18))) };
+    /** Ease the main camera onto a view (a new shot glides across; the same one is followed smoothly). */
+    function frameView(v, key, label, now, minZoom = 0.3, maxZoom = 0.9) {
+        const target = { x: v.x, y: v.y, h: v.h, zoomK: Math.min(maxZoom, Math.max(minZoom, 45 / (v.span / 2 + 18))) };
         const dt = Math.min(0.2, (now - (bc.groupAt || now)) / 1000);
         bc.groupAt = now;
-        const f = state.camFixed && state.camFixed.kind === 'group' ? state.camFixed : null;
-        if (!f) aim({ kind: 'group', label, ...target });
+        const f = state.camFixed && state.camFixed.kind === key ? state.camFixed : null;
+        if (!f) aim({ kind: key, label, ...target });
         else {
             const kp = 1 - Math.exp(-3 * dt), kh = 1 - Math.exp(-1.2 * dt), kz = 1 - Math.exp(-1.2 * dt);
             f.x += (target.x - f.x) * kp; f.y += (target.y - f.y) * kp;
@@ -130,109 +129,174 @@ export function createBroadcast(gp, api) {
             f.zoomK += (target.zoomK - f.zoomK) * kz;
             f.label = label;
         }
-        state.watchCar = cars[0];
     }
+    const frameGroup = (cars, label, now, minZoom = 0.3) => { frameView(groupView(cars), 'group', label, now, minZoom); state.watchCar = cars[0]; };
 
-    /** The mini player: another fight (or a car), eased along the same way. */
-    function pipOn(cars, label, now, minZ = 3) {
-        const v = cars.length > 1 ? groupView(cars) : { x: cars[0].x, y: cars[0].y, span: 20 };
+    /** The mini player: another story, eased along the same way. */
+    function pipOn(v, key, label, now, minZ = 3) {
         const z = Math.min(7, Math.max(minZ, 130 / (v.span / 2 + 18)));
-        const p = state.pip && state.pip.key === cars[0] ? state.pip : null;
-        if (!p) { state.pip = { key: cars[0], x: v.x, y: v.y, z, label }; return; }
+        const p = state.pip && state.pip.key === key ? state.pip : null;
+        if (!p) { state.pip = { key, x: v.x, y: v.y, z, label }; return; }
         const kp = 1 - Math.exp(-3 * Math.min(0.2, (now - (p.at || now)) / 1000));
         p.at = now; p.x += (v.x - p.x) * kp; p.y += (v.y - p.y) * kp; p.z += (z - p.z) * 0.05; p.label = label;
     }
 
-    /**
-     * Something's happened (a crash, a spin, a big hit): the camera stays on that spot for a few seconds
-     * to watch what happens next. Returns true while it's on.
-     */
-    function incidentCam(now) {
-        const inc = bc.incidents.find(i => !i.seen && now - i.t < 1500 && i.big);
-        if (inc) {
-            inc.seen = true;
-            if (!bc.incCam || now > bc.incCam.until - 4000) {
-                const c = inc.car, i = c.p ? c.p.i : 0;
-                bc.incCam = { until: now + 9000 };
-                aim({ kind: 'incident' + Math.round(now), x: c.x, y: c.y, h: headingAt(i), zoomK: 0.5, label: `Incident · ${where(c).startsWith('on') ? 'on track' : where(c)}` });
-                state.watchCar = c;
-            } else bc.incCam.until = Math.max(bc.incCam.until, now + 5000);    // more going on: stay a bit longer
-        }
-        if (bc.incCam && now < bc.incCam.until) return true;
-        if (bc.incCam) { bc.incCam = null; if (state.camFixed && state.camFixed.kind.startsWith('incident')) state.camFixed = null; }
-        return false;
-    }
-
     const battleName = t => `Battle for P${posOf(t[0])}`;          // the place they are fighting over
     const battleSub = t => t.map(c => surname(c.name)).join(' · ');
+    const codes = (cars, sep = ' vs ') => cars.map(c => driverCode(c.name)).join(sep);
 
     /**
-     * The director. Main screen: the fight for the highest position, framed tight on those cars, kept
-     * until that fight breaks up. Mini player: the next fight down the order, or the leader when the
-     * main shot isn't on them. A crash takes over the main screen for a few seconds.
-     */
-    /**
-     * The start, from the lights until the midfield is through turn 2: one wide drone shot of the front
-     * of the pack, nothing else (no cuts, no mini player). Returns true while it's on.
+     * The start, from the lights until the midfield is through turn 2: a wide drone shot of the front of the
+     * pack. Only a crash takes the main screen from it; the mini player picks up a scrap further back.
      */
     const frontPack = () => { const order = running().filter(c => !c.retired && !c.pit); return order.slice(0, 12).filter(c => { const d = ahead(c, order[0].p.s); return d > -5 && d < 400; }); };
-    function startShot(now) {
+    function startOn(now) {
         if (bc.startOver) return false;
         const t = T(), order = running(), c2 = t.corners[Math.min(1, t.corners.length - 1)];
         if (!order.length || !c2) { bc.startOver = true; return false; }
         const sinceGo = state.phase === 'countdown' ? -1 : (now - state.goAt) / 1000;
         const mid = order[Math.min(order.length - 1, 9)];
-        if (sinceGo > 50 || (sinceGo > 5 && ahead(mid, t.s[c2.b] + 80) < 0)) { bc.startOver = true; return false; }
-        const pack = frontPack();
-        frameGroup(pack, 'The start', now, 0.2);
-        state.pip = null;
+        if (sinceGo > 35 || (sinceGo > 5 && ahead(mid, t.s[c2.b] + 80) < 0)) { bc.startOver = true; return false; }
         return true;
+    }
+
+    // ---------- The director ----------
+    // Everything worth a camera right now is a story with a score: a crash or contact (the cars in it, where it
+    // happened) at the top, then fights (more cars, closer together, a move on, a recent touch: the better), and
+    // the leader on their own at the bottom. The main screen takes the best story and holds it long enough to
+    // read; the mini player takes the best one left that isn't the same cars or the same bit of track.
+    const MIN_HOLD = 7000, INC_CUT = 1200, LEAD_HOLD = 2500, PIP_HOLD = 5000, LOST_GRACE = 2500, INC_LIVE = 9000;
+    function incidentStories(now) {
+        const groups = [];
+        for (const i of bc.incidents) {
+            if (now - i.t > INC_LIVE || !i.car) continue;
+            if (i.x == null) { i.x = i.car.x; i.y = i.car.y; i.pi = i.car.p ? i.car.p.i : 0; }
+            let g = groups.find(q => Math.hypot(q.x - i.x, q.y - i.y) < 120 && Math.abs(q.last - i.t) < 5000);
+            if (!g) groups.push(g = { key: 'inc' + Math.round(i.t), last: i.t, x: i.x, y: i.y, pi: i.pi, cars: [], big: false, hits: 0, out: false });
+            for (const c of [i.car, i.other]) if (c && !c.cleared && !g.cars.includes(c)) g.cars.push(c);
+            g.big ||= i.big; g.last = Math.max(g.last, i.t); g.hits++; g.out ||= !!(i.car.retired && !i.car.dnfCause);
+        }
+        const out = [];
+        for (const g of groups) {
+            const age = now - g.last;
+            const near = g.cars.filter(c => Math.hypot(c.x - g.x, c.y - g.y) < 180);
+            if (!g.cars.length || (age > 3000 && !near.length)) continue;     // they've all driven on: nothing left to see
+            let s = (g.big ? 130 : 60) + 12 * Math.min(4, g.cars.length - 1) + 5 * Math.min(4, g.hits - 1) + (g.out ? 20 : 0);
+            if (age > 3000) s *= 1 - 0.45 * (age - 3000) / (INC_LIVE - 3000);
+            const pts = [{ x: g.x, y: g.y }, ...near], cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+            const span = Math.max(40, 2 * Math.max(...pts.map(p => Math.hypot(p.x - cx, p.y - cy))));
+            const w = T().cornerOf[g.pi], place = w >= 0 ? T().corners[w].label || `Turn ${w + 1}` : 'on track', what = g.big ? 'Incident' : 'Contact';
+            out.push({ kind: 'incident', key: g.key, cars: g.cars, small: !g.big, score: s, view: { x: cx, y: cy, h: headingAt(g.pi), span },
+                label: `${what} · ${place}`, pipLabel: `${what} · ${codes(g.cars.slice(0, 3), ' · ')}` });
+        }
+        return out;
+    }
+    function battleStory(t, now, touched, neutral, lapOne) {
+        let close = 0, move = 0;
+        for (let k = 1; k < t.length; k++) {
+            const g = gapSec(t[k], t[k - 1]);
+            close = Math.max(close, Math.min(1, Math.max(0, 1 - (g === Infinity ? ahead(t[k], t[k - 1].p.s) / 60 : Math.max(0, g)))));
+        }
+        for (const c of t) {
+            const b = c.brain;
+            if (b && b.target && t.includes(b.target) && now < (b.moveUntil || 0)) move = Math.max(move, b.moveKind === 'dive' ? 35 : ['attack', 'switch'].includes(b.moveKind) ? 25 : 0);
+        }
+        const pos = posOf(t[0]);
+        let s = 15 + 12 * (t.length - 1) + 30 * close + move + (t.some(c => touched.has(c)) ? 20 : 0) + 10 * Math.max(0, 1 - (pos - 1) / 15);
+        if (lapOne && t.length >= 3) s += 10;                     // the first lap: the pack scraps are the show
+        if (neutral) s *= 0.5;                                     // safety car: queued up, not racing
+        return { kind: 'battle', key: 'b' + t.map(c => c.name).join('|'), cars: t, score: s, label: battleName(t), pipLabel: `${battleName(t)} · ${codes(t)}` };
+    }
+    function stories(now) {
+        const list = incidentStories(now);
+        const touched = new Set();
+        for (const i of bc.incidents) if (!i.big && now - i.t < 6000) { touched.add(i.car); if (i.other) touched.add(i.other); }
+        const neutral = !!(state.vsc || state.red || (state.sc && state.sc.phase !== 'restart'));
+        const lead = running()[0], lapOne = !lead || lead.laps < 1;
+        for (const t of battles()) {
+            const st = battleStory(t, now, touched, neutral, lapOne);
+            // a small touch in a fight is part of that fight: show the fight
+            const inc = list.find(i => i.small && i.cars.every(c => t.includes(c)));
+            if (inc) { st.score = Math.max(st.score, inc.score); list.splice(list.indexOf(inc), 1); }
+            list.push(st);
+        }
+        if (lead && !list.some(s => s.cars.includes(lead))) list.push({ kind: 'lead', key: 'lead', cars: [lead], score: 8, label: `Leader · ${surname(lead.name)}`, pipLabel: `Leader · ${surname(lead.name)}` });
+        for (const s of list) s.view ||= s.cars.length > 1 ? groupView(s.cars) : { x: s.cars[0].x, y: s.cars[0].y, h: s.cars[0].h, span: 20 };
+        return list.sort((a, b) => b.score - a.score);
+    }
+    /** The same story a frame later: the same incident, or the fight with the most of the same cars in it. */
+    function follow(prev, list) {
+        if (!prev) return null;
+        if (prev.kind !== 'battle') return list.find(s => s.key === prev.key) || null;
+        let best = null, most = 0;
+        for (const s of list) {
+            if (s.kind !== 'battle') continue;
+            const n = s.cars.filter(c => prev.cars.includes(c)).length;
+            if (n > most) { most = n; best = s; }
+        }
+        return best;
+    }
+    // (the start's drone shot is wide: anyone not in it is somewhere else, however close)
+    const sameAction = (a, b) => a.cars.some(c => b.cars.includes(c)) || (a.kind !== 'start' && b.kind !== 'start' && Math.hypot(a.view.x - b.view.x, a.view.y - b.view.y) < 100);
+    /** Hold `cur` unless `best` is clearly better and `cur` has been up long enough to read. */
+    function better(best, cur, held, minHold) {
+        if (!cur) return best;
+        if (!best || best === cur) return cur;
+        const hold = best.kind === 'incident' && !best.small ? INC_CUT : cur.kind === 'lead' ? LEAD_HOLD : minHold;
+        const stick = held < 30000 ? 15 : 0;                       // after a long while on one fight, look around
+        return held > hold && best.score > cur.score + stick ? best : cur;
+    }
+    /** Keep a slot (the main screen or the mini player) on its story, or move it on. Returns { story, fresh }. */
+    function track(slot, list, now, minHold, exclude) {
+        const pool = exclude ? list.filter(s => !sameAction(s, exclude)) : list;
+        let cur = follow(bc[slot], pool);
+        if (cur) bc[slot + 'Lost'] = 0;
+        else if (bc[slot] && bc[slot].kind === 'battle' && !(exclude && sameAction(bc[slot], exclude)) && now - (bc[slot + 'Lost'] ||= now) < LOST_GRACE) cur = bc[slot];   // a gap can open for a moment
+        else bc[slot + 'Lost'] = 0;
+        const next = better(pool[0], cur, now - (bc[slot + 'Since'] || 0), minHold);
+        const fresh = !!next && next !== cur;
+        if (fresh) { bc[slot + 'Since'] = now; bc[slot + 'Id'] = (bc[slot + 'Id'] || 0) + 1; }
+        bc[slot] = next || null;
+        return next ? { story: next, fresh } : null;
     }
 
     function direct(now) {
         if (bc.mode !== 'tv') return;
         const lead = running()[0];
         if (!lead) return;
-        const ts = battles();
-        // A crash takes the main screen, even at the start; the mini player keeps the leaders in view
-        // (the drone shot of the front of the pack while the start's still on)
-        if (incidentCam(now)) {
-            const pack = !bc.startOver && frontPack();
-            if (pack && pack.length) pipOn(pack, 'Drone · the leaders', now, 1.4);
-            else if (ts[0]) pipOn(ts[0], battleName(ts[0]) + " · " + ts[0].map(c => driverCode(c.name)).join(" vs "), now); else pipOn([lead], `Leader · ${surname(lead.name)}`, now);
-            return;
-        }
-        if (startShot(now)) return;
-        // Stay with the fight we're on (matched by any of its cars) until it's properly over
-        let main = bc.main && ts.find(t => t.some(c => bc.main.includes(c)));
-        if (main) bc.mainLost = 0;
-        else if (bc.main && now - (bc.mainLost ||= now) < 2500) main = bc.main;          // a gap can open for a moment
-        else bc.mainLost = 0;
-        const front = ts[0];
-        const keep = main && (!front || front === main || now - bc.mainSince < 12000 || posOf(front[0]) >= posOf(main[0]));
-        if (!keep) {
-            main = front || null;
-            bc.mainSince = now;
-            if (main && performance.now() - bc.lastLower > 4000) {
-                lower(battleName(main), battleSub(main), main.length > 2 ? `${main.length} cars nose to tail` : `Gap ${Math.max(0, gapSec(main[1], main[0])).toFixed(2)} s`, main[0].colours[0]);
-                if (bc.started && Math.random() < 0.6) say(pick([`Let's join the fight for P${posOf(main[1])}: ${battleSub(main)}.`,
-                    `${surname(main[1].name)} is right on the gearbox of ${surname(main[0].name)}!`, `Great scrap for P${posOf(main[1])} here.`]));
+        const list = stories(now);
+        let main;
+        if (startOn(now)) {
+            // The start: the drone shot of the front of the pack, unless something big happens
+            const pack = frontPack();
+            const startSt = { kind: 'start', key: 'start', cars: pack, score: 120, label: 'The start', view: groupView(pack) };
+            if (!bc.main || !['start', 'incident'].includes(bc.main.kind)) { bc.main = startSt; bc.mainSince = now; bc.mainId = (bc.mainId || 0) + 1; }
+            main = track('main', [startSt, ...list.filter(s => s.kind === 'incident')].sort((a, b) => b.score - a.score), now, MIN_HOLD).story;
+            if (main.kind === 'start') frameGroup(pack, 'The start', now, 0.2);
+        } else {
+            if (bc.main && bc.main.kind === 'start') bc.main = null;
+            const m = track('main', list, now, MIN_HOLD);
+            main = m && m.story;
+            if (m && m.fresh && main.kind === 'battle' && performance.now() - bc.lastLower > 4000) {
+                lower(battleName(main.cars), battleSub(main.cars), main.cars.length > 2 ? `${main.cars.length} cars nose to tail` : `Gap ${Math.max(0, gapSec(main.cars[1], main.cars[0])).toFixed(2)} s`, main.cars[0].colours[0]);
+                if (bc.started && Math.random() < 0.6) say(pick([`Let's join the fight for P${posOf(main.cars[1])}: ${battleSub(main.cars)}.`,
+                    `${surname(main.cars[1].name)} is right on the gearbox of ${surname(main.cars[0].name)}!`, `Great scrap for P${posOf(main.cars[1])} here.`]));
             }
         }
-        bc.main = main ? main.slice() : null;
-        if (main) frameGroup(main, battleName(main), now);
-        else {
-            // Nobody fighting: the leader
-            if (state.camFixed && state.camFixed.kind === 'group') state.camFixed = null;
+        if (main && main.kind === 'battle') frameGroup(main.cars, main.label, now);
+        else if (main && main.kind === 'incident') { frameView(main.view, 'shot' + bc.mainId, main.label, now, 0.35, 0.7); state.watchCar = main.cars[0]; }
+        else if (main && main.kind === 'lead') {
+            state.camFixed = null;
             if (state.watchCar !== lead) cut(lead, 'lead', now);
         }
-        // Mini player
-        const other = ts.find(t => t !== main);
-        if (other) pipOn(other, battleName(other) + " · " + other.map(c => driverCode(c.name)).join(" vs "), now);
-        else if (main && !main.includes(lead)) pipOn([lead], `Leader · ${surname(lead.name)}`, now);
+        // Mini player: the best of the rest (nothing during the lights; at the start, a scrap behind the drone shot)
+        const pp = state.phase === 'countdown' ? null : track('pip', list, now, PIP_HOLD, main);
+        const pip = pp && pp.story;
+        if (pip && !(pip.kind === 'lead' && main && main.cars.includes(lead))) pipOn(pip.view, 'pip' + bc.pipId, pip.pipLabel, now, pip.kind === 'incident' ? 2.4 : 3);
         else state.pip = null;
+        state.director = { main, pip: state.pip ? pip : null, list };     // (for the checks in tools/mobile-check)
         // A move starting in either fight gets a call
-        for (const t of [main, other]) for (const c of t || []) {
+        for (const st of [main, pip]) for (const c of st && st.kind === 'battle' ? st.cars : []) {
             const b = c.brain;
             if (!b || !['attack', 'dive', 'switch'].includes(b.moveKind) || !b.target || b.moveCalled === b.moveUntil) continue;
             b.moveCalled = b.moveUntil;
@@ -377,7 +441,7 @@ export function createBroadcast(gp, api) {
             say('LAST LAP! Here we go!', 'big');
             lower('Final lap', `${surname(lead.name)} leads`, `${state.laps} of ${state.laps}`, lead.colours[0]);
         }
-        bc.incidents = bc.incidents.filter(i => now - i.t < 6000);
+        bc.incidents = bc.incidents.filter(i => now - i.t < 10000);
     }
 
     // ---------- Driver chips: who to watch ----------
@@ -509,7 +573,7 @@ export function createBroadcast(gp, api) {
         },
         contact(a, b, rel, now) {
             if (rel > 7 && !a.spectator && !b.spectator && !a.isSC && !b.isSC && bc.started) {
-                bc.incidents.push({ car: a, t: now, big: rel > 10 });
+                bc.incidents.push({ car: a, other: b, t: now, big: rel > 10 });
                 if (rel > 10) say(pick([`Contact! ${surname(a.name)} and ${surname(b.name)} touch ${atPlace(a)}!`, `Oh, they've banged wheels: ${surname(a.name)} and ${surname(b.name)}!`, `Big hit between ${surname(a.name)} and ${surname(b.name)}!`]), 'bad');
             }
         },
