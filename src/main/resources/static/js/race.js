@@ -1168,7 +1168,12 @@ function stepVehicle(c, track, dt, now) {
             // so grazing it at 300 km/h rips a corner off
             // (in proportion to how hard it's pressed into the wall: kissing the barrier at Monaco costs a little, a
             // real slide along it at speed takes a corner off)
-            const sev = vn + 0.25 * Math.abs(vt) * clamp((vn - 1.5) / 3, 0, 1);
+            // Going in sideways or backwards (sliding, spinning: pointing one way, going another) it's the suspension, the
+            // sidepod, the gearbox and the rear wing that take it, the fragile bits, and it counts for a lot more. A car
+            // driving along and brushing the wall is parallel to it but going where it points: no extra
+            const sp = Math.hypot(vx, vy), going = sp > 1 ? (Math.cos(c.h) * vx + Math.sin(c.h) * vy) / sp : 1;   // 1 straight on, 0 sideways, -1 backwards
+            const sev = (vn + 0.25 * Math.abs(vt) * clamp((vn - 1.5) / 3, 0, 1)) * (1 + 0.55 * clamp(0.9 - going, 0, 1));
+            if (sev > 2) { c.lastWallKmh = Math.round(Math.hypot(vn, vt) * 3.6); c.lastWallSev = Math.round(sev * 3.6); }   // (for checking a crash afterwards)
             if (sev > WALL.dmgFrom && now - c.lastHit > 250) {
                 c.lastHit = now;
                 hurt(c, (sev - WALL.dmgFrom) / WALL.dmgScale, now);
