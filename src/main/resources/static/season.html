@@ -362,6 +362,37 @@
             padding: 2rem 1rem;
         }
         .modal-backdrop.visible { display: flex; }
+
+        /* A driver's season: tap a name in the standings */
+        .standings-table tr[data-driver] { cursor: pointer; }
+        .standings-table tr[data-driver]:hover td { background: rgba(255, 255, 255, 0.05); }
+        .ds-head { display: flex; align-items: center; gap: 0.8rem; padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--team, var(--red)), rgba(0, 0, 0, 0.15)); color: #fff; }
+        .ds-head .ds-pos { font-size: 2.2rem; font-weight: 900; line-height: 1; min-width: 3.2rem; text-align: center; }
+        .ds-head h2 { font-size: 1.3rem; font-weight: 900; }
+        .ds-head .ds-sub { font-size: 0.8rem; opacity: 0.9; }
+        .ds-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+        .ds-stat { background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.4rem; text-align: center; }
+        .ds-stat b { display: block; font-size: 1.25rem; font-weight: 900; }
+        .ds-stat span { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+        .ds-section { margin-bottom: 1.1rem; }
+        .ds-section h3 { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.5rem; }
+        .ds-verdict { padding: 0.75rem 0.9rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elev-2); font-size: 0.9rem; line-height: 1.45; }
+        .ds-verdict.yes { border-color: rgba(34, 224, 107, 0.5); }
+        .ds-verdict.no { border-color: rgba(255, 90, 74, 0.5); }
+        .ds-verdict.champ { border-color: #ffcc00; background: rgba(255, 204, 0, 0.08); }
+        .ds-verdict strong { font-weight: 900; }
+        .ds-verdict ul { margin: 0.45rem 0 0 1.1rem; }
+        .ds-verdict li { margin: 0.15rem 0; }
+        .ds-rounds { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+        .ds-round { min-width: 2.4rem; padding: 0.3rem 0.35rem; border-radius: 6px; text-align: center; background: var(--bg-elev-2); border: 1px solid var(--border); font-size: 0.68rem; color: var(--text-dim); }
+        .ds-round b { display: block; font-size: 0.9rem; color: var(--text); }
+        .ds-round.p1 { border-color: #ffcc00; } .ds-round.p2 { border-color: #c0c0c0; } .ds-round.p3 { border-color: #cd7f32; }
+        .ds-round.dnf b { color: #ff5a4a; }
+        .ds-chart { width: 100%; height: 150px; display: block; }
+        .ds-legend { display: flex; gap: 1rem; font-size: 0.72rem; color: var(--text-dim); margin-top: 0.3rem; }
+        .ds-legend i { display: inline-block; width: 0.8rem; height: 3px; vertical-align: middle; margin-right: 0.3rem; border-radius: 2px; }
+        @media (max-width: 520px) { .ds-grid { grid-template-columns: repeat(2, 1fr); } }
         .modal {
             background: var(--bg-elev);
             border: 1px solid var(--border);
@@ -1457,7 +1488,7 @@
                             const pos = i + 1;
                             const team = teams.find(t => t.name === d.team);
                             const color = team?.primaryColor || '#666';
-                            return `<tr>
+                            return `<tr data-driver="${escapeAttr(d.name)}" title="${escapeAttr(d.name)}'s season">
                                 <td class="pos p${pos <= 3 ? pos : ''}">${pos}</td>
                                 <td>
                                     <span class="team-color" style="--team: ${color}"></span>
@@ -1499,6 +1530,131 @@
                     </table>
                 `;
             }
+            // A tap on a driver: their whole season, and where the title stands for them
+            box.onclick = e => { const tr = e.target.closest('tr[data-driver]'); if (tr) showDriverStats(loadState(), tr.dataset.driver); };
+        }
+
+        function escapeAttr(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+        // =========================================================
+        //   A driver's season: the numbers, every round, and the championship maths
+        // =========================================================
+        const WIN_PTS = 25;                                          // the most a race can give
+        const PTS_TABLE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+        // Roughly where you finish to score that many points a race ("P5 or lower")
+        function finishFor(ptsPerRace) {
+            const k = PTS_TABLE.findIndex(p => p <= ptsPerRace);
+            return k < 0 ? 'outside the points' : 'P' + (k + 1);
+        }
+
+        function showDriverStats(state, name) {
+            if (!state) return;
+            const totals = computeDriverTotals(state);
+            const k = totals.findIndex(d => d.name === name);
+            if (k < 0) return;
+            const me = totals[k], pos = k + 1;
+            const team = teams.find(t => t.name === me.team), colour = team?.primaryColor || '#e10600';
+            const mine = state.raceResults.map(race => ({ race, r: race.results.find(r => r.driver === name) })).filter(x => x.r);
+            const fin = mine.filter(x => !x.r.dnf);
+            const wins = fin.filter(x => x.r.position === 1).length, podiums = fin.filter(x => x.r.position <= 3).length;
+            const pointsFinishes = fin.filter(x => x.r.points > 0).length, dnfs = mine.length - fin.length;
+            const poles = mine.filter(x => x.r.grid === 1).length;
+            const avg = a => a.length ? (a.reduce((s, v) => s + v, 0) / a.length) : null;
+            const avgFinish = avg(fin.map(x => x.r.position)), avgGrid = avg(mine.map(x => x.r.grid).filter(Boolean));
+            const best = fin.length ? Math.min(...fin.map(x => x.r.position)) : null;
+            const gained = fin.reduce((s, x) => s + ((x.r.grid || x.r.position) - x.r.position), 0);
+            // Teammate head to head (better finish; a DNF loses to a finish)
+            const mate = (state.lineup[me.team] || []).find(d => d !== name);
+            let h2h = [0, 0];
+            if (mate) for (const race of state.raceResults) {
+                const a = race.results.find(r => r.driver === name), b = race.results.find(r => r.driver === mate);
+                if (!a || !b) continue;
+                const ra = a.dnf ? 99 : a.position, rb = b.dnf ? 99 : b.position;
+                if (ra < rb) h2h[0]++; else if (rb < ra) h2h[1]++;
+            }
+
+            // ----- The championship maths -----
+            const done = state.raceResults.length, left = races.length - done, maxGain = WIN_PTS * left;
+            const leader = totals[0], second = totals[1];
+            let verdict, cls;
+            if (!done) { verdict = `The season hasn't started yet. Everyone's on zero with ${left} races to go.`; cls = ''; }
+            else if (left === 0) {
+                verdict = pos === 1 ? `🏆 <strong>World Champion!</strong> ${me.points} points, ${wins} win${wins === 1 ? '' : 's'}.` : `Finished the season <strong>P${pos}</strong>, ${leader.points - me.points} points behind champion ${leader.name}.`;
+                cls = pos === 1 ? 'champ' : '';
+            } else if (pos === 1) {
+                const lead = me.points - (second ? second.points : 0);
+                if (lead > maxGain) {
+                    verdict = `🏆 <strong>Champion already!</strong> ${lead} points clear with only ${maxGain} left to win: nobody can catch them, with ${left} race${left === 1 ? '' : 's'} to spare.`; cls = 'champ';
+                } else {
+                    const need = WIN_PTS * (left - 1) - lead + 1;                 // lead needed after the next race to be untouchable
+                    verdict = `<strong>Leading</strong> by ${lead} point${lead === 1 ? '' : 's'} over ${second.name}, with ${maxGain} still to play for (${left} race${left === 1 ? '' : 's'}).<ul>`
+                        + (left === 1 ? `<li>Last race: finish ahead of ${second.name}${lead >= WIN_PTS ? ', or anywhere at all if ' + second.name + " doesn't win" : ''}, and the title's theirs.</li>`
+                            : need <= 0 ? `<li><strong>Clinches it at the next round</strong> unless ${second.name} takes more than ${-need} point${need === -1 ? '' : 's'} out of them there.</li>`
+                            : need <= WIN_PTS ? `<li>Can <strong>clinch it at the next round</strong> by outscoring ${second.name} by ${Math.max(1, need)} point${need === 1 ? '' : 's'} or more${need >= WIN_PTS ? ' (a win with ' + second.name + ' out of the points)' : ''}.</li>`
+                            : (() => {
+                                // The earliest it can be over: n races on, the lead (growing by up to 25 a race) beats what's left (shrinking by 25)
+                                const n = Math.floor((WIN_PTS * left - lead) / (2 * WIN_PTS)) + 1;
+                                return `<li>Can't clinch it at the next round. The earliest they can wrap it up is <strong>Round ${races[done + n - 1]?.round ?? done + n}</strong> (in ${n} races), by outscoring ${second.name} by 25 every race.</li>`;
+                            })())
+                        + `<li>${second.name} needs to take ${lead + 1} points out of them over the last ${left} race${left === 1 ? '' : 's'} (${((lead + 1) / left).toFixed(1)} a race).</li></ul>`;
+                    cls = 'yes';
+                }
+            } else {
+                const gap = leader.points - me.points, max = me.points + maxGain;
+                if (max < leader.points) {
+                    verdict = `<strong>Out of the title fight.</strong> ${gap} points behind ${leader.name} with only ${maxGain} left: even winning ${left === 1 ? 'the last race' : 'all ' + left + ' races'} (${max} points) isn't enough.`; cls = 'no';
+                } else if (max === leader.points) {
+                    verdict = `<strong>Hanging by a thread.</strong> Only on countback: they'd have to win all ${left} remaining race${left === 1 ? '' : 's'} with ${leader.name} scoring nothing at all, and beat them on wins.`; cls = 'no';
+                } else {
+                    const allowed = max - leader.points - 1;                       // what the leader can score if we win every race
+                    const ahead = totals.slice(1, k).filter(d => d.name !== leader.name);
+                    verdict = `<strong>Still in it!</strong> ${gap} point${gap === 1 ? '' : 's'} behind ${leader.name} with ${maxGain} to play for.<ul>`
+                        + `<li>Needs to outscore ${leader.name} by <strong>${gap + 1}</strong> over the last ${left} race${left === 1 ? '' : 's'} (${((gap + 1) / left).toFixed(1)} a race).</li>`
+                        + `<li>Even winning every race, ${leader.name} can score no more than <strong>${allowed}</strong> point${allowed === 1 ? '' : 's'} (about ${finishFor(allowed / left)} or lower each time).</li>`
+                        + (ahead.length ? `<li>And they have to get past ${ahead.map(d => d.name).join(', ')} too.</li>` : '')
+                        + `</ul>`;
+                    cls = 'yes';
+                }
+            }
+
+            // ----- Points through the season, against the title rival -----
+            const rival = pos === 1 ? second : leader;
+            const cumulative = n => { let s = 0; return state.raceResults.map(race => (s += (race.results.find(r => r.driver === n)?.points || 0))); };
+            const a = cumulative(name), b = rival ? cumulative(rival.name) : [];
+            const top = Math.max(1, ...a, ...b), W = 600, H = 150, px = i => 8 + (W - 16) * (a.length > 1 ? i / (a.length - 1) : 0.5), py = v => H - 10 - (H - 24) * v / top;
+            const line = arr => arr.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
+            const rivalTeam = rival && teams.find(t => t.name === rival.team);
+            const chart = a.length ? `
+                <svg class="ds-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Points through the season">
+                    <line x1="8" x2="${W - 8}" y1="${H - 10}" y2="${H - 10}" stroke="rgba(255,255,255,0.15)" />
+                    ${b.length ? `<polyline points="${line(b)}" fill="none" stroke="${rivalTeam?.primaryColor || '#888'}" stroke-width="2" stroke-dasharray="5 4" opacity="0.8" vector-effect="non-scaling-stroke" />` : ''}
+                    <polyline points="${line(a)}" fill="none" stroke="${colour}" stroke-width="3" vector-effect="non-scaling-stroke" />
+                </svg>
+                <div class="ds-legend"><span><i style="background:${colour}"></i>${escapeAttr(name)} ${me.points}</span>${rival ? `<span><i style="background:${rivalTeam?.primaryColor || '#888'}"></i>${escapeAttr(rival.name)} ${rival.points}</span>` : ''}</div>` : '<div class="ds-verdict">No races yet.</div>';
+
+            const neighbour = pos === 1 ? (second ? `+${me.points - second.points} over ${second.name}` : '') : `${totals[k - 1].points - me.points} behind ${totals[k - 1].name}`;
+            const stat = (v, l) => `<div class="ds-stat"><b>${v}</b><span>${l}</span></div>`;
+            const content = document.getElementById('modalContent');
+            content.innerHTML = `
+                <div class="ds-head" style="--team:${colour}">
+                    <div class="ds-pos">P${pos}</div>
+                    <div><h2>${escapeAttr(name)}</h2><div class="ds-sub">${escapeAttr(me.team)} · ${me.points} pts · ${neighbour}</div></div>
+                </div>
+                <div class="ds-grid">
+                    ${stat(wins, 'Wins')}${stat(podiums, 'Podiums')}${stat(poles, 'Poles')}${stat(pointsFinishes, 'Points finishes')}
+                    ${stat(avgFinish ? avgFinish.toFixed(1) : '–', 'Avg finish')}${stat(best ? 'P' + best : '–', 'Best')}${stat(avgGrid ? avgGrid.toFixed(1) : '–', 'Avg grid')}${stat((gained > 0 ? '+' : '') + gained, 'Places gained')}
+                    ${stat(dnfs, 'DNFs')}${stat(mine.length, 'Races')}${mate ? stat(h2h[0] + '–' + h2h[1], 'vs ' + escapeAttr(mate.split(' ').pop())) : ''}${stat(left, 'Races left')}
+                </div>
+                <div class="ds-section"><h3>🏆 The title</h3><div class="ds-verdict ${cls}">${verdict}</div></div>
+                <div class="ds-section"><h3>📈 Points ${rival ? 'vs ' + escapeAttr(rival.name) : ''}</h3>${chart}</div>
+                <div class="ds-section"><h3>🏁 Every round</h3><div class="ds-rounds">
+                    ${mine.map(x => `<div class="ds-round ${x.r.dnf ? 'dnf' : x.r.position <= 3 ? 'p' + x.r.position : ''}" title="${escapeAttr(x.race.name)}${x.r.dnf && x.r.dnfReason ? ' · ' + escapeAttr(x.r.dnfReason.cause) : ''}"><b>${x.r.dnf ? 'DNF' : 'P' + x.r.position}</b>R${x.race.round}</div>`).join('') || '<span style="color:var(--text-dim)">No races yet.</span>'}
+                </div></div>
+                <div class="modal-actions"><button class="btn ghost" id="closeModal">Close</button></div>`;
+            const backdrop = document.getElementById('modalBackdrop');
+            backdrop.classList.add('visible');
+            document.getElementById('closeModal').addEventListener('click', () => backdrop.classList.remove('visible'));
+            backdrop.addEventListener('click', function once(e) { if (e.target === backdrop) { backdrop.classList.remove('visible'); backdrop.removeEventListener('click', once); } });
         }
 
         // =========================================================

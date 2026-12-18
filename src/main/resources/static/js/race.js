@@ -1090,10 +1090,11 @@ function steerTowards(c, track, offset, look) {
     c.ctrl.steer = clamp(delta / steerLock(av, aLatMax(av, c.spec, c.onTrack, c.damage)), -1, 1);
 }
 
-/** When the marshals will have a car cleared away: the leader 1.5 laps on from now. */
+/** When the marshals will have a car cleared away: the leader a little way on from now (more in a longer race). */
 function clearAt() {
     const lead = state.order && state.order.find(o => !o.retired);
-    return (lead ? lead.progress || 0 : 0) + 1.5 * state.track.L;
+    // (~5% of the race distance, between 0.3 and 1.5 laps: a 10-lap race isn't a quarter under the safety car)
+    return (lead ? lead.progress || 0 : 0) + clamp(0.05 * (state.laps || 10), 0.3, 1.5) * state.track.L;
 }
 
 /**
@@ -1107,6 +1108,12 @@ function retiredControl(c, track, now) {
         c.ctrl.throttle = 0; c.ctrl.brake = 1; c.ctrl.steer = 0;
         const edge = p.lat >= 0 ? p.wl : p.wr;
         if (!c.out && av < 1 && Math.abs(p.lat) > edge + 1.5) c.out = true;      // off the road: out of the way
+        // Still on the road after a few seconds: the marshals push it off to the nearer side (it stays there, in
+        // view, till it's cleared), so one wreck doesn't block the circuit
+        if (!c.out && av < 2 && now - c.retireTime > 8000) {
+            const side = Math.sign(p.lat) || c.pullSide || 1, step = 2.5 * (1 / 60);
+            c.x += side * p.nx * step; c.y += side * p.ny * step;
+        }
         return;
     }
     const edge = c.pullSide > 0 ? p.wl : p.wr, bar = c.pullSide > 0 ? track.barL[p.i] : track.barR[p.i];
@@ -1787,7 +1794,8 @@ function aiControl(c, track, cars, dt, now) {
         if (brain.moveSide && !alongside && ds < 5) vCap = Math.min(vCap, o.v - 1);   // don't punt them before you're past
         // A stalled or crashed car right in front: you can't steer round it standing still, so creep
         // past once the lane we're steering into clears it
-        if (o.v < 2 && Math.abs(o.p.lat - c.lineOffset) > 2.3) vCap = Math.max(vCap, clamp((Math.abs(dLat) - 0.6) * 2.2, 0.8, 4));
+        // (with room to spare, a couple of metres clear and more, at a proper speed: ~45 km/h past a wreck under the safety car)
+        if (o.v < 2 && Math.abs(o.p.lat - c.lineOffset) > 2.3) vCap = Math.max(vCap, Math.abs(dLat) > 3.4 ? clamp((Math.abs(dLat) - 2.4) * 6, 4, 12.5) : clamp((Math.abs(dLat) - 0.6) * 2.2, 0.8, 4));
     }
     if (!blocker || blocker.ds > 30) brain.stuckT = Math.max(0, brain.stuckT - 2 * dt);
     // Blue flags: a car a lap or more up the road is right behind. Let it through: off its line,
@@ -1868,7 +1876,7 @@ function aiControl(c, track, cars, dt, now) {
     // leader backs the pack up and goes for it ~250 m from the line.
     if (state.sc) {
         if (['attack', 'defend', 'dive', 'switch'].includes(brain.moveKind)) { brain.moveSide = 0; brain.moveKind = ''; brain.target = null; brain.switchExit = false; }
-        offset = lerp(offset, myLine, 0.5);
+        if (brain.moveKind !== 'dodge') offset = lerp(offset, myLine, 0.5);   // (but steering round a wreck, keep steering round it)
         const k = state.order.indexOf(c), leading = k === 0;
         const o = k > 0 ? state.order[k - 1] : state.sc.phase !== 'restart' ? state.scCar : null;
         const gap = o && o.p ? wrapS(track, o.p.s - p.s) : Infinity, want = o && o.isSC ? 30 : 12;
@@ -2299,7 +2307,7 @@ function raceControl(now) {
     const recent = (kind, ms) => state.incidents.filter(e => e.kind === kind && now - e.t < ms && e.t > state.scEnded).length;
     // Track blocked: four or more cars stopped or wrecked within 150 m of each other for a few seconds. Nobody can
     // get through: red flag
-    const stuck = state.cars.filter(c => c.p && !c.pit && !c.spectator && !c.isSC && !c.cleared && !c.out && (c.retired || Math.abs(c.v) < 3) && !c.finished);
+    const stuck = state.cars.filter(c => c.p && !c.pit && !c.spectator && !c.isSC && !c.cleared && !c.out && (c.retired || Math.abs(c.v) < 1) && !c.finished);   // (properly stopped: squeezing past at walking pace isn't blocked)
     let blocked = 0;
     for (const a of stuck) blocked = Math.max(blocked, stuck.filter(b => Math.abs(wrapS(track, b.p.s - a.p.s + track.L / 2) - track.L / 2) < 150).length);
     if (blocked >= 4 && state.phase === 'running' && now - state.goAt > 8000) {
@@ -2339,7 +2347,7 @@ function raceControl(now) {
     const sc = state.sc;
     if (!sc) { if (state.owed && state.owed.length) policeOvertakes(now); return; }
     clearWrecks();                                                                // the marshals clear the wrecks
-    if (sc.phase === 'out' && now - sc.since > 32000 && state.cars.every(c => !c.retired || c.cleared)) {
+    if (sc.phase === 'out' && now - sc.since > 20000 && state.cars.every(c => !c.retired || c.cleared)) {
         sc.phase = 'in';
         setStatus('🟡 Safety car in this lap');
     }
