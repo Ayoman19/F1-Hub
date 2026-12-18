@@ -3,7 +3,7 @@
 // model tuned to real F1 numbers (power, drag, downforce-dependent grip, brakes).
 import { REAL, rounded, longAxis, polyHash, crowdTile, carParkTile, rowsTile, orchardTile, mowTile, rippleTile, TEAM, INK,
     drawBoat, drawUmbrella, drawWheel, drawCoaster, drawDome, drawBlimp, drawPool, LANDMARKS } from './race-scenery.js?v=2';
-import { createBroadcast } from './race-broadcast.js?v=14';
+import { createBroadcast } from './race-broadcast.js?v=16';
 
 // ---------- Car performance ----------
 // power in kW. The top speed sets each car's drag area so power and drag balance exactly there.
@@ -53,6 +53,7 @@ const SURFACE = {
     grass: { grip: 0.5, latCap: 0.6, rolling: 2, drag: 0.0035, settle: 3 },
 };
 const WALL = { bounce: 0.2, friction: 0.45, dmgFrom: 4, dmgScale: 40 };
+const BARRIER_HIT = 11, BARRIER_RED = 4;   // m/s into the wall that damages the barrier; cars in the barriers (within 30 s) for a red flag
 const CONTACT = { bounce: 0.25, friction: 0.35, inertia: 2200, dmgFrom: 4, dmgScale: 65 };   // inertia: yaw, kg·m², a 798 kg 5.4 × 1.9 m box
 const WIDTH_SCALE = 1.4;                   // real circuits are drawn a touch wider than life so there's room to race
 // Tyres. Grip is relative to a new soft; `life` is the share of a long race (PIT.minLaps or more, when
@@ -1149,6 +1150,9 @@ function stepVehicle(c, track, dt, now) {
             if (vn > WALL.dmgFrom && now - c.lastHit > 250) {
                 c.lastHit = now;
                 hurt(c, (vn - WALL.dmgFrom) / WALL.dmgScale, now);
+                // A proper hit (~40 km/h or more straight into it) bends the barrier: race control counts these
+                if (vn > BARRIER_HIT && c.canRetire && !c.isSC && !c.spectator)
+                    state.incidents.push({ t: now, kind: 'barrier', car: c, where: nearCorner(track, p.i) });
                 // Peak deceleration if the car crushes ~60 cm into the barrier
                 const gForce = Math.round(vn * vn / (2 * 0.6) / PHYS.g);
                 if (c.isPlayer && vn > 8 && !c.retired) setStatus(`💥 Crash! ${gForce} g`);
@@ -1828,18 +1832,19 @@ function aiControl(c, track, cars, dt, now) {
     // Mistakes: more likely early on, under pressure, and for the less consistent drivers
     const braking = ctrl.brake > 0.4 && av > 35;
     if (!brain.mistake && (ci >= 0 || braking) && sinceGo > 3) {
-        const rate = 0.03 * (1 - brain.consistency + 0.05) * (0.4 + 0.5 * chaos) * (chaser ? 1.6 : 1) * (brain.moveKind === 'dive' ? 4 : 1);
+        const rate = 0.045 * (1 - brain.consistency + 0.05) * (0.4 + 0.5 * chaos) * (chaser ? 1.6 : 1) * (brain.moveKind === 'dive' ? 4 : 1);
         if (Math.random() < rate * dt) {
-            const kind = braking ? 'lockup' : Math.random() < 0.5 ? 'wide' : 'snap';
-            brain.mistake = { kind, until: now + (kind === 'snap' ? 250 : 900) };
+            const kind = braking ? 'lockup' : Math.random() < 0.55 ? 'wide' : 'snap';
+            // a driver error you can see: a lock-up that goes deep into the run-off, a car off over the kerb, a snap that can spin it
+            brain.mistake = { kind, until: now + (kind === 'snap' ? 300 : kind === 'lockup' ? 1200 : 1000), at: now, where: ci >= 0 ? track.corners[ci].label : null };
             brain.mistakes++;
-            if (kind === 'snap') c.w += (Math.random() < 0.5 ? -1 : 1) * (0.5 + 0.6 * Math.random());
+            if (kind === 'snap') c.w += (Math.random() < 0.5 ? -1 : 1) * (0.8 + 0.9 * Math.random());
         }
     }
     if (brain.mistake) {
         if (now > brain.mistake.until) brain.mistake = null;
-        else if (brain.mistake.kind === 'lockup') speedK *= 1.12;                                          // braked too late
-        else if (brain.mistake.kind === 'wide') offset = -Math.sign(kA || 1) * Math.max(p.wl, p.wr) * 0.95;   // ran wide
+        else if (brain.mistake.kind === 'lockup') speedK *= 1.22;                                          // braked far too late: straight on
+        else if (brain.mistake.kind === 'wide') offset = -Math.sign(kA || 1) * (Math.max(p.wl, p.wr) + 2.5);   // off over the kerb
     }
 
     // Off the track: rejoin just inside the white line (not across to the racing line), and only
@@ -2152,7 +2157,7 @@ function scControl(c, track) {
 const FAILURES = ['Engine failure', 'Gearbox failure', 'Hydraulics failure', 'Power unit problem', 'Brake failure', 'Electrical problem'];
 function raceControl(now) {
     const track = state.track;
-    if (state.red) { if (now - state.red.since > 3500) redFlagRestart(now); return; }
+    if (state.red) { if (now - state.red.since > (state.red.repair ? 7000 : 3500)) redFlagRestart(now); return; }
     const lead = state.order.find(c => !c.retired && !c.finished);
     // Mechanical failures: the car limps off and stops
     for (const c of state.cars) {
@@ -2188,13 +2193,23 @@ function raceControl(now) {
         if (vsc.phase === 'ending' && now > vsc.endAt) { state.vsc = null; state.scEnded = now; state.greenUntil = now + 3000; setStatus('🟢 GREEN FLAG! Racing again'); }
     }
     const recent = (kind, ms) => state.incidents.filter(e => e.kind === kind && now - e.t < ms && e.t > state.scEnded).length;
+    // Barrier repairs: four or so different cars in the barriers in a short time and the marshals need the track
+    const inBarrier = state.incidents.filter(e => e.kind === 'barrier' && now - e.t < 30000 && e.t > state.scEnded);
+    const wrecked = new Set(inBarrier.map(e => e.car));
+    if (wrecked.size >= BARRIER_RED) {
+        const places = [...new Set(inBarrier.map(e => e.where))].slice(0, 2);
+        const where = (places[0].startsWith('near ') ? '' : 'at ') + places.join(' and ');   // "at T3", "near T9"
+        state.red = { since: now, order: sessionPositions(), repair: where };
+        setStatus(`🔴 RED FLAG! ${wrecked.size} cars in the barriers: barrier repairs ${where}`);
+        return;
+    }
     const out = recent('retire', 15000);
     if (out >= Math.max(3, Math.ceil(state.cars.length * 0.15))) {
         state.red = { since: now, order: sessionPositions() };               // positions freeze when the flag comes out
         setStatus('🔴 RED FLAG! Back to the grid');
         return;
     }
-    if (!state.sc && now - state.scEnded > 15000 && (recent('retire', 12000) >= 2 || (out >= 1 && recent('hit', 5000) >= 4) || recent('hit', 5000) >= 6)) { state.vsc = null; deploySafetyCar(now); }
+    if (!state.sc && now - state.scEnded > 15000 && (recent('retire', 12000) >= 2 || (out >= 1 && recent('hit', 5000) >= 4) || recent('hit', 10000) >= 4)) { state.vsc = null; deploySafetyCar(now); }
     else if (!state.sc && !state.vsc && now - state.scEnded > 15000 && recent('retire', 12000) >= 1) {
         state.vsc = { since: now, phase: 'on' };
         setStatus('🟡 VIRTUAL SAFETY CAR. Slow down, no overtaking');
@@ -2256,6 +2271,15 @@ function policeOvertakes(now) {
     }
 }
 
+/** The corner a spot is at, or the nearest one (a crash on a straight is "near T4"). */
+function nearCorner(track, i) {
+    const k = track.cornerOf[i];
+    if (k >= 0) return track.corners[k].label;
+    let best = null, bd = Infinity;
+    for (const c of track.corners) { const d = Math.min(Math.abs(c.a - i), track.n - Math.abs(c.a - i)); if (d < bd) { bd = d; best = c; } }
+    return best ? 'near ' + best.label : 'on track';
+}
+
 /** Red flag: everyone back to the grid in race order, repaired and on fresh tyres, for a standing restart. */
 function redFlagRestart(now) {
     const track = state.track;
@@ -2281,7 +2305,7 @@ function redFlagRestart(now) {
     state.phase = 'countdown';
     state.lightsStart = now + 2500;
     state.countdownEnd = state.lightsStart + 4000 + 200 + Math.random() * 2800;
-    setStatus('🔴 Standing restart. Repairs and fresh tyres for everyone');
+    setStatus('🔴 Standing restart. Barriers fixed, repairs and fresh tyres for everyone');
 }
 
 /** What an AI would do in qualifying: its speed profile with the car's acceleration out of each corner. */
@@ -3638,7 +3662,7 @@ function drawReplay(track) {
     ctx.translate(-v.x, -v.y);
     drawTrack(track, v.x, v.y, 0, vr);
     for (const o of v.cars) if (o.seen && Math.hypot(o.x - v.x, o.y - v.y) < vr + 10) drawCar(o, o.out ? 0.55 : 1);
-    for (const o of v.cars) if (o.seen && !o.isSC && Math.hypot(o.x - v.x, o.y - v.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 2.8 + 5 / z : 0), (TOUCH ? 7 : 13) / z, '#fff', 0, TOUCH ? 800 : 900, TOUCH ? 2 / z : 0);
+    for (const o of v.cars) if (o.seen && !o.isSC && Math.hypot(o.x - v.x, o.y - v.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 2 + 4 / z : 0), (TOUCH ? 5 : 9) / z, '#fff', 0, TOUCH ? 800 : 900, TOUCH ? 1.5 / z : 0);
     ctx.restore();
     ctx.save();
     // A touch of the old film: darker edges, so it reads as not live
@@ -3687,7 +3711,7 @@ function drawPip(track, now) {
     for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr + 10) drawCar(o, o.out ? 0.55 : 1);
     if (state.scCar) drawCar(state.scCar, 1);
     // Names a readable size whatever the zoom. On a phone: small, outlined so they still read, and just above the car, not over it
-    for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 2.8 + 5 / z : 0), (TOUCH ? 7 : 15) / z, '#fff', 0, TOUCH ? 800 : 900, TOUCH ? 2 / z : 0);
+    for (const o of state.cars) if (!o.spectator && !o.cleared && Math.hypot(o.x - c.x, o.y - c.y) < vr) worldText(driverCode(o.name), o.x, o.y + (TOUCH ? 2 + 4 / z : 0), (TOUCH ? 5 : 10) / z, '#fff', 0, TOUCH ? 800 : 900, TOUCH ? 1.5 / z : 0);   // (small: the cars show)
     ctx.restore();
     ctx.save();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;

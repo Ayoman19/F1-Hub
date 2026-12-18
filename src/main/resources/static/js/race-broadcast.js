@@ -196,20 +196,31 @@ export function createBroadcast(gp, api) {
         return out;
     }
     function battleStory(t, now, touched, neutral, lapOne) {
-        let close = 0, move = 0;
+        let close = 0, move = 0, hotK = 1, hotV = -1;
         for (let k = 1; k < t.length; k++) {
             const g = gapSec(t[k], t[k - 1]);
-            close = Math.max(close, Math.min(1, Math.max(0, 1 - (g === Infinity ? ahead(t[k], t[k - 1].p.s) / 60 : Math.max(0, g)))));
+            const ck = Math.min(1, Math.max(0, 1 - (g === Infinity ? ahead(t[k], t[k - 1].p.s) / 60 : Math.max(0, g))));
+            close = Math.max(close, ck);
+            if (ck > hotV) { hotV = ck; hotK = k; }
         }
         for (const c of t) {
             const b = c.brain;
-            if (b && b.target && t.includes(b.target) && now < (b.moveUntil || 0)) move = Math.max(move, b.moveKind === 'dive' ? 35 : ['attack', 'switch'].includes(b.moveKind) ? 25 : 0);
+            if (b && b.target && t.includes(b.target) && now < (b.moveUntil || 0)) {
+                move = Math.max(move, b.moveKind === 'dive' ? 35 : ['attack', 'switch'].includes(b.moveKind) ? 25 : 0);
+                const k = Math.max(t.indexOf(c), t.indexOf(b.target));   // someone having a go: that's the fight
+                if (k > 0 && hotV < 2) { hotV = 2; hotK = k; }
+            }
         }
+        // The fight itself: in a train of cars a second apart, the pair that's actually scrapping. The camera and
+        // the name go on them, not on the middle of the train
+        const focus = [t[hotK - 1], t[hotK]];
         const pos = posOf(t[0]);
         let s = 15 + 12 * (t.length - 1) + 30 * close + move + (t.some(c => touched.has(c)) ? 20 : 0) + 10 * Math.max(0, 1 - (pos - 1) / 15);
         if (lapOne && t.length >= 3) s += 10;                     // the first lap: the pack scraps are the show
         if (neutral) s *= 0.5;                                     // safety car: queued up, not racing
-        return { kind: 'battle', key: 'b' + t.map(c => c.name).join('|'), cars: t, score: s, label: battleName(t), pipLabel: `${battleName(t)} · ${codes(t)}` };
+        // hot: still a real fight (within ~0.6 s, or someone having a go), so the main camera doesn't leave it
+        return { kind: 'battle', key: 'b' + t.map(c => c.name).join('|'), cars: t, focus, score: s, hot: close > 0.4 || move > 0,
+            label: battleName(focus), pipLabel: `${battleName(focus)} · ${codes(focus)}`, view: groupView(focus) };
     }
     function stories(now) {
         const list = incidentStories(now);
@@ -243,9 +254,12 @@ export function createBroadcast(gp, api) {
     // (the start's drone shot is wide: anyone not in it is somewhere else, however close)
     const sameAction = (a, b) => a.cars.some(c => b.cars.includes(c)) || (a.kind !== 'start' && b.kind !== 'start' && Math.hypot(a.view.x - b.view.x, a.view.y - b.view.y) < 100);
     /** Hold `cur` unless `best` is clearly better and `cur` has been up long enough to read. */
-    function better(best, cur, held, minHold) {
+    function better(best, cur, held, minHold, slot) {
         if (!cur) return best;
         if (!best || best === cur) return cur;
+        // The main screen stays on its fight until it's settled: another fight goes in the PiP instead. After 45 s
+        // a fight that's gone quiet can be left (a long train shouldn't take the whole race)
+        if (slot === 'main' && cur.kind === 'battle' && best.kind === 'battle' && (cur.hot || held < 45000)) return cur;
         const hold = best.kind === 'incident' && !best.small ? INC_CUT : cur.kind === 'lead' ? LEAD_HOLD : minHold;
         const stick = held < 30000 ? 15 : 0;                       // after a long while on one fight, look around
         return held > hold && best.score > cur.score + stick ? best : cur;
@@ -257,7 +271,7 @@ export function createBroadcast(gp, api) {
         if (cur) bc[slot + 'Lost'] = 0;
         else if (bc[slot] && bc[slot].kind === 'battle' && !(exclude && sameAction(bc[slot], exclude)) && now - (bc[slot + 'Lost'] ||= now) < LOST_GRACE) cur = bc[slot];   // a gap can open for a moment
         else bc[slot + 'Lost'] = 0;
-        const next = better(pool[0], cur, now - (bc[slot + 'Since'] || 0), minHold);
+        const next = better(pool[0], cur, now - (bc[slot + 'Since'] || 0), minHold, slot);
         const fresh = !!next && next !== cur;
         if (fresh) { bc[slot + 'Since'] = now; bc[slot + 'Id'] = (bc[slot + 'Id'] || 0) + 1; }
         bc[slot] = next || null;
@@ -282,12 +296,13 @@ export function createBroadcast(gp, api) {
             const m = track('main', list, now, MIN_HOLD);
             main = m && m.story;
             if (m && m.fresh && main.kind === 'battle' && performance.now() - bc.lastLower > 4000) {
-                lower(battleName(main.cars), battleSub(main.cars), main.cars.length > 2 ? `${main.cars.length} cars nose to tail` : `Gap ${Math.max(0, gapSec(main.cars[1], main.cars[0])).toFixed(2)} s`, main.cars[0].colours[0]);
-                if (bc.started && Math.random() < 0.6) say(pick([`Let's join the fight for P${posOf(main.cars[1])}: ${battleSub(main.cars)}.`,
-                    `${surname(main.cars[1].name)} is right on the gearbox of ${surname(main.cars[0].name)}!`, `Great scrap for P${posOf(main.cars[1])} here.`]));
+                { const f = main.focus || main.cars; lower(battleName(f), battleSub(f), main.cars.length > 2 ? `Gap ${Math.max(0, gapSec(f[1], f[0])).toFixed(2)} s · ${main.cars.length} cars nose to tail` : `Gap ${Math.max(0, gapSec(f[1], f[0])).toFixed(2)} s`, f[0].colours[0]); }
+                const f = main.focus || main.cars;
+                if (bc.started && Math.random() < 0.6) say(pick([`Let's join the fight for P${posOf(f[0])}: ${battleSub(f)}.`,
+                    `${surname(f[1].name)} is right on the gearbox of ${surname(f[0].name)}!`, `Great scrap for P${posOf(f[0])} here.`]));
             }
         }
-        if (main && main.kind === 'battle') frameGroup(main.cars, main.label, now);
+        if (main && main.kind === 'battle') frameGroup(main.focus || main.cars, main.label, now);
         else if (main && main.kind === 'incident') { frameView(main.view, 'shot' + bc.mainId, main.label, now, 0.35, 0.7); state.watchCar = main.cars[0]; }
         else if (main && main.kind === 'lead') {
             state.camFixed = null;
@@ -406,6 +421,22 @@ export function createBroadcast(gp, api) {
             }
             c.wasOn = c.onTrack;
             bc.offs = bc.offs.filter(o => now - o.t < 4000);
+            // Driver errors (race.js: brain.mistake): a lock-up, off over the kerb, a snap of oversteer
+            const m = c.brain && c.brain.mistake;
+            if (m && m.at !== c.calledMistake && !c.retired && bc.started) {
+                c.calledMistake = m.at;
+                const me = surname(c.name), at = m.where ? 'at ' + m.where : atPlace(c), p = posOf(c);
+                if (m.kind === 'lockup') {
+                    say(pick([`Big lock-up from ${me} ${at}! Straight on!`, `${me} locks up ${at} and goes deep!`, `Smoke from the fronts! ${me} misses the braking point ${at}.`]), 'bad');
+                    if (p <= 10 && performance.now() - bc.lastLower > 3000) lower('Driver error', `${me} locks up`, `${at} · P${p}`, c.colours[0], 'bad');
+                    replay.incident({ cars: [c], tag: 'Lock-up', title: `${driverCode(c.name)} locks up ${at}`, prio: 2 }, now);
+                } else if (m.kind === 'wide') {
+                    say(pick([`${me} runs wide ${at}, over the kerb!`, `Untidy from ${me} ${at}, that's off the track.`, `${me} gets it wrong ${at} and runs out of road!`]));
+                    if (p <= 10 && performance.now() - bc.lastLower > 3000) lower('Driver error', `${me} runs wide`, `${at} · P${p}`, c.colours[0], 'bad');
+                } else if (m.kind === 'snap') {
+                    say(pick([`Big snap of oversteer for ${me} ${at}!`, `${me} nearly loses it ${at}! Lovely save.`, `Twitchy from ${me} there, the rear stepped out ${at}.`]));
+                }
+            }
             // Spins
             if (c.spinning && !c.wasSpinning && !c.retired && bc.started) {
                 bc.incidents.push({ car: c, t: now, big: true });
@@ -439,7 +470,8 @@ export function createBroadcast(gp, api) {
             if (sc === 'vsc-ending') say('VSC ending... get ready!', 'yellow');
             if (sc === null && (bc.lastSC === 'vsc' || bc.lastSC === 'vsc-ending')) say('Green flag! Back to racing.', 'big');
             if (sc === 'in') say('The safety car is coming in at the end of this lap.', 'yellow');
-            if (sc === 'red') { say('RED FLAG! The session is suspended.', 'bad'); lower('Race control', 'Red flag', 'Back to the grid for a standing restart', '#e10600', 'bad'); }
+            if (sc === 'red' && state.red.repair) { say(`RED FLAG! Cars in the barriers ${state.red.repair}: the marshals need to fix the barrier.`, 'bad'); lower('Race control', 'Red flag', `Barrier repairs ${state.red.repair}`, '#e10600', 'bad'); }
+            else if (sc === 'red') { say('RED FLAG! The session is suspended.', 'bad'); lower('Race control', 'Red flag', 'Back to the grid for a standing restart', '#e10600', 'bad'); }
             if (sc === null && bc.lastSC === 'restart') say('Green flag, we are racing again!', 'big');
             bc.lastSC = sc;
         }
